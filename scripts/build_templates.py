@@ -2,7 +2,7 @@
 Generador maestro del entorno colaborativo Armas_Modulares (Blender 5.2+).
 Crea:
   1. plantillas/template_enganches.blend (las 4 propuestas de sistemas de enganche lado a lado)
-  2. equipo/integrante_01..04/arma_01..04.blend (platano base dividido en 3 partes + UI navegador Unir/Separar incrustado)
+  2. equipo/<nombre>/arma_<nombre>.blend (fran, aurem, olaia, carles) (platano base dividido en 3 partes + UI navegador Unir/Separar incrustado)
   3. plantillas/selector_master.blend (escena ensambladora con Linked Libraries)
   4. web/assets/glb/*.glb (exportacion lista para el selector Three.js)
 """
@@ -21,8 +21,17 @@ NAV_UI_PATH = os.path.join(os.path.dirname(__file__), "arma_navigator_ui.py")
 
 os.makedirs(PLANTILLAS_DIR, exist_ok=True)
 os.makedirs(GLB_DIR, exist_ok=True)
-for i in range(1, 5):
-    os.makedirs(os.path.join(EQUIPO_DIR, f"integrante_0{i}"), exist_ok=True)
+# Integrantes del equipo: indice -> nombre (prefijo de piezas A0X)
+MEMBERS = {1: "fran", 2: "aurem", 3: "olaia", 4: "carles"}
+
+
+def member_blend_path(idx):
+    name = MEMBERS[idx]
+    return os.path.join(EQUIPO_DIR, name, f"arma_{name}.blend")
+
+
+for _name in MEMBERS.values():
+    os.makedirs(os.path.join(EQUIPO_DIR, _name), exist_ok=True)
 
 
 def reset_scene():
@@ -382,9 +391,9 @@ def build_member_banana(idx, cfg):
     # Incrustar script navegador UI (N > Arma) con auto-arranque
     embed_navigator_ui()
 
-    blend_path = os.path.join(EQUIPO_DIR, f"integrante_0{idx}", f"arma_0{idx}.blend")
+    blend_path = member_blend_path(idx)
     bpy.ops.wm.save_as_mainfile(filepath=blend_path)
-    print(f"[OK] Integrante 0{idx}: {blend_path} (platano 3 partes + UI navegador) + 3 GLBs")
+    print(f"[OK] {MEMBERS[idx].capitalize()} (A0{idx}): {blend_path} (platano 3 partes + UI navegador) + 3 GLBs")
 
 
 def build_selector_master():
@@ -393,7 +402,7 @@ def build_selector_master():
     master_col = get_or_create_collection("Selector_Vinculado")
 
     for idx in range(1, 5):
-        src_blend = os.path.join(EQUIPO_DIR, f"integrante_0{idx}", f"arma_0{idx}.blend")
+        src_blend = member_blend_path(idx)
         prefix = f"A0{idx}"
         with bpy.data.libraries.load(src_blend, link=True, relative=True) as (data_from, data_to):
             data_to.collections = [c for c in data_from.collections if c.startswith(prefix)]
@@ -415,10 +424,10 @@ def main():
     build_template_enganches()
 
     members = [
-        {"peel_color": (0.95, 0.78, 0.10)},  # Integrante 01: Platano amarillo clasico
-        {"peel_color": (0.62, 0.80, 0.16)},  # Integrante 02: Platano verde-lima
-        {"peel_color": (0.92, 0.56, 0.12)},  # Integrante 03: Platano dorado-ambar
-        {"peel_color": (0.68, 0.24, 0.42)},  # Integrante 04: Platano rojo/morado tropical
+        {"peel_color": (0.95, 0.78, 0.10)},  # Fran (A01): Platano amarillo clasico
+        {"peel_color": (0.62, 0.80, 0.16)},  # Aurem (A02): Platano verde-lima
+        {"peel_color": (0.92, 0.56, 0.12)},  # Olaia (A03): Platano dorado-ambar
+        {"peel_color": (0.68, 0.24, 0.42)},  # Carles (A04): Platano rojo/morado tropical
     ]
     for i, cfg in enumerate(members, start=1):
         build_member_banana(i, cfg)

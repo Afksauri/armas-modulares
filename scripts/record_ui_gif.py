@@ -1,10 +1,10 @@
 """
 Captura la secuencia tutorial completa de la interfaz real de Blender 5.2
-(panel N > Arma en arma_01.blend) sin popups de seguridad, con calibracion
+(panel N > Arma en arma_fran.blend) sin popups de seguridad, con calibracion
 automatica de botones y orbita suave de camara para humanos.
 
 Uso obligatorio con -y (--enable-autoexec) y --enable-event-simulate:
-  blender.exe -y --enable-event-simulate --window-geometry 0 0 1920 1080 equipo/integrante_01/arma_01.blend --python scripts/record_ui_gif.py
+  blender.exe -y --enable-event-simulate --window-geometry 0 0 1920 1080 equipo/fran/arma_fran.blend --python scripts/record_ui_gif.py
 """
 
 import glob
@@ -44,7 +44,7 @@ STEPS = [
         "end": 26 * FPS_MULT - 1,
         "badge": "PASO 1 / 8",
         "title": "Panel N > Arma",
-        "subtitle": "Abre arma_0X.blend y pulsa N: el plátano base arranca unido y listo.",
+        "subtitle": "Abre arma_<tu_nombre>.blend y pulsa N: el plátano base arranca unido y listo.",
     },
     {
         "step_id": 2,

@@ -2,8 +2,8 @@
 Renderiza vistas previas de estudio en Blender 5.2 para:
   1. plantillas/template_enganches.blend -> renders/01_cuatro_enganches.png
   2. plantillas/selector_master.blend    -> renders/02_selector_master_blender.png
-  3. equipo/integrante_01/arma_01.blend  -> renders/03_platano_unido.png (estado UNIDO)
-  4. equipo/integrante_01/arma_01.blend  -> renders/04_platano_separado.png (estado SEPARADO)
+  3. equipo/fran/arma_fran.blend      -> renders/03_platano_unido.png (estado UNIDO)
+  4. equipo/fran/arma_fran.blend      -> renders/04_platano_separado.png (estado SEPARADO)
 """
 
 import os
@@ -90,7 +90,7 @@ def main():
         target_loc=(0.0, 0.10, 0.0),
         lens=36.0,
     )
-    arma1 = os.path.join(EQUIPO_DIR, "integrante_01", "arma_01.blend")
+    arma1 = os.path.join(EQUIPO_DIR, "fran", "arma_fran.blend")
     setup_studio_and_render(
         arma1,
         os.path.join(RENDERS_DIR, "03_platano_unido.png"),

@@ -1,7 +1,7 @@
 """
 Validador y exportador para cada integrante del equipo Armas_Modulares.
 Uso:
-  blender --background equipo/integrante_01/arma_01.blend --python scripts/validate_and_export.py -- A01
+  blender --background equipo/fran/arma_fran.blend --python scripts/validate_and_export.py -- A01
 """
 
 import os

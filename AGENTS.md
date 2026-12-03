@@ -9,7 +9,7 @@ Manual de coordinación técnica y de flujo de trabajo para cualquier integrante
 - **Alcance:** entorno colaborativo para **4 integrantes** diseñando armas modulares de 3 piezas (**Culata**, **Cámara** y **Cañón**) compatibles entre sí (`4 × 4 × 4 = 64` combinaciones) en **Blender 5.2**, con visor interactivo en **Three.js** (`web/index.html`).
 - **Base común:** cada archivo individual parte del plátano orgánico de 72 cm dividido en 3 cortes compatibles e incrusta el panel **Navegador Arma Modular (`N > Arma`)** (`scripts/arma_navigator_ui.py`).
 - **Estructura principal:**
-  - `equipo/integrante_01/arma_01.blend` … `equipo/integrante_04/arma_04.blend`: archivos individuales de trabajo.
+  - `equipo/fran/arma_fran.blend` (Fran, `A01`), `equipo/aurem/arma_aurem.blend` (Aurem, `A02`), `equipo/olaia/arma_olaia.blend` (Olaia, `A03`) y `equipo/carles/arma_carles.blend` (Carles, `A04`): archivos individuales de trabajo.
   - `plantillas/template_enganches.blend`: comparativa de las 4 propuestas de enganche.
   - `plantillas/selector_master.blend`: escena maestra que vincula por *Linked Libraries* las 4 armas del equipo.
   - `web/assets/glb/`: exportaciones `.glb` (`A0X_Culata.glb`, `A0X_Camara.glb`, `A0X_Canon.glb` y enganches).
@@ -19,7 +19,7 @@ Manual de coordinación técnica y de flujo de trabajo para cualquier integrante
 
 ## 2. Aislamiento de edición (cero conflictos en Git)
 
-- **Propiedad estricta por carpeta:** cada integrante edita **únicamente** su propio archivo `equipo/integrante_0X/arma_0X.blend` y sus 3 piezas exportadas en `web/assets/glb/A0X_*.glb`.
+- **Propiedad estricta por carpeta:** cada integrante edita **únicamente** su propio archivo `equipo/<nombre>/arma_<nombre>.blend` y sus 3 piezas exportadas en `web/assets/glb/A0X_*.glb`.
 - **Prohibido tocar archivos ajenos:** nunca modifiques el `.blend` ni los `.glb` de otras personas del equipo.
 - **Plantillas y escenas compartidas:** `plantillas/selector_master.blend` y `plantillas/template_enganches.blend` no deben editarse a mano salvo acuerdo explícito del equipo; cuando haga falta regenerarlas, usar `scripts/build_templates.py` y coordinar el commit.
 

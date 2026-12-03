@@ -30,10 +30,10 @@ Cada archivo individual parte de un **plátano base dividido en 3 partes** compa
    - **GitHub Desktop** (incluye **Git LFS** para descargar correctamente los archivos `.blend`).
 2. **Clona el repositorio:** abre GitHub Desktop, clona `Afksauri/armas-modulares` y confirma que descarga los `.blend` reales (no archivos de 1 KB).
 3. **Asigna tu carpeta individual:**
-   - `equipo/integrante_01/arma_01.blend` -> Integrante 01 (`A01_*`)
-   - `equipo/integrante_02/arma_02.blend` -> Integrante 02 (`A02_*`)
-   - `equipo/integrante_03/arma_03.blend` -> Integrante 03 (`A03_*`)
-   - `equipo/integrante_04/arma_04.blend` -> Integrante 04 (`A04_*`)
+   - `equipo/fran/arma_fran.blend` -> Fran (`A01_*`)
+   - `equipo/aurem/arma_aurem.blend` -> Aurem (`A02_*`)
+   - `equipo/olaia/arma_olaia.blend` -> Olaia (`A03_*`)
+   - `equipo/carles/arma_carles.blend` -> Carles (`A04_*`)
 4. **Abre tu `.blend` en Blender 5.2:** cuando Blender pregunte si quieres permitir la ejecución de scripts incrustados (`arma_navigator_ui.py`), pulsa **Allow Execution** y presiona **`N`** en el visor 3D para abrir la pestaña **`Arma`**.
 
 ---
@@ -51,7 +51,7 @@ Cada archivo individual parte de un **plátano base dividido en 3 partes** compa
 
 ## 4. Estructura del repositorio (Cero conflictos en Git)
 
-- `equipo/integrante_01/arma_01.blend` … `equipo/integrante_04/arma_04.blend`: cada integrante edita **únicamente su propia carpeta**.
+- `equipo/fran/arma_fran.blend`, `equipo/aurem/arma_aurem.blend`, `equipo/olaia/arma_olaia.blend` y `equipo/carles/arma_carles.blend`: cada integrante edita **únicamente su propia carpeta**.
 - `plantillas/template_enganches.blend`: contiene las **4 propuestas de sistemas de enganche** modeladas a escala real para comparar y decidir en equipo.
 - `plantillas/selector_master.blend`: escena ensambladora que vincula (*Linked Libraries*) los 4 archivos del equipo.
 - `scripts/arma_navigator_ui.py`: panel lateral `N > Arma` incrustado en cada `.blend`.
@@ -65,7 +65,7 @@ Cada archivo individual parte de un **plátano base dividido en 3 partes** compa
 ## 5. Flujo diario con GitHub Desktop
 
 1. **Antes de abrir Blender:** pulsa **Fetch origin -> Pull origin** en GitHub Desktop.
-2. **Edita solo tu archivo:** `equipo/integrante_0X/arma_0X.blend`.
+2. **Edita solo tu archivo:** `equipo/<tu_nombre>/arma_<tu_nombre>.blend`.
 3. **Exporta tus módulos:** pulsa **Exportar mis 3 GLB (Three.js)** en el panel `N > Arma` (o ejecuta `scripts/validate_and_export.py`).
 4. **Al terminar:** revisa en GitHub Desktop que solo cambiaron tu `.blend` y tus tres `.glb`, escribe un resumen corto, pulsa **Commit to main** y **Push origin**.
 
