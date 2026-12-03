@@ -1,0 +1,15 @@
+# Backups automáticos de Blender
+*.blend1
+*.blend2
+*.blend@
+
+# Sistema y Python
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Temporales y copias redundantes de renders
+renders/gif_frames/
+renders/tutorial_interfaz_arma.mp4

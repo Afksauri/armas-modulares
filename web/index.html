@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Armas Modulares — Selector Three.js</title>
+  <style>
+    :root {
+      --bg: #0e1117;
+      --panel: #161b24;
+      --border: #283142;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #38bdf8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow: hidden;
+      display: flex;
+      height: 100vh;
+    }
+    #viewport { flex: 1; position: relative; }
+    #hud {
+      width: 310px;
+      background: var(--panel);
+      border-left: 1px solid var(--border);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      overflow-y: auto;
+    }
+    h1 { font-size: 16px; font-weight: 700; letter-spacing: 0.3px; }
+    .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .tab, button {
+      background: #1f2735;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .tab.active { background: var(--accent); color: #08121d; border-color: var(--accent); font-weight: 700; }
+    button:hover { border-color: var(--accent); }
+    .group { display: flex; flex-direction: column; gap: 6px; }
+    label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); }
+    select, input[type="range"] {
+      width: 100%;
+      background: #0e131b;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 7px 8px;
+      font-size: 13px;
+    }
+    .badge {
+      background: #0e131b;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+    .badge strong { color: var(--text); }
+    #status {
+      position: absolute;
+      left: 14px;
+      bottom: 14px;
+      background: rgba(22, 27, 36, 0.85);
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="viewport">
+    <div id="status">Cargando modelos...</div>
+  </div>
+
+  <aside id="hud">
+    <div>
+      <h1>Armas Modulares 4×4×4</h1>
+      <div class="sub">Selector colaborativo Blender → Three.js</div>
+    </div>
+
+    <div class="tabs">
+      <button id="tabWeapon" class="tab active">Selector Arma</button>
+      <button id="tabJoints" class="tab">4 Enganches</button>
+    </div>
+
+    <div id="weaponControls" class="group">
+      <div class="group">
+        <label for="selStock">Culata (Trasero)</label>
+        <select id="selStock">
+          <option value="A01">Integrante 01 — Plátano Amarillo</option>
+          <option value="A02">Integrante 02 — Plátano Verde-Lima</option>
+          <option value="A03">Integrante 03 — Plátano Dorado</option>
+          <option value="A04">Integrante 04 — Plátano Tropical</option>
+        </select>
+      </div>
+
+      <div class="group">
+        <label for="selCam">Cámara (Núcleo + Socket_Canon)</label>
+        <select id="selCam">
+          <option value="A01">Integrante 01 — Plátano Amarillo</option>
+          <option value="A02">Integrante 02 — Plátano Verde-Lima</option>
+          <option value="A03">Integrante 03 — Plátano Dorado</option>
+          <option value="A04">Integrante 04 — Plátano Tropical</option>
+        </select>
+      </div>
+
+      <div class="group">
+        <label for="selBarrel">Cañón (Delantero)</label>
+        <select id="selBarrel">
+          <option value="A01">Integrante 01 — Plátano Amarillo</option>
+          <option value="A02">Integrante 02 — Plátano Verde-Lima</option>
+          <option value="A03">Integrante 03 — Plátano Dorado</option>
+          <option value="A04">Integrante 04 — Plátano Tropical</option>
+        </select>
+      </div>
+
+      <div class="group">
+        <label for="selJoint">Sistema de Enganche (Animación)</label>
+        <select id="selJoint">
+          <option value="twist">01 — Twist-Lock (Bayoneta 45°)</option>
+          <option value="slide">02 — Slide-Lock (Cola de milano)</option>
+          <option value="pin">03 — Pin-Lock (Doble pasador)</option>
+          <option value="mag">04 — Mag-Lock (Magnético)</option>
+        </select>
+      </div>
+
+      <div class="group">
+        <label for="rngExplode">Vista Explosionada: <span id="lblExplode">0%</span></label>
+        <input id="rngExplode" type="range" min="0" max="100" value="0" />
+      </div>
+
+      <button id="btnRandom">Combinación Aleatoria</button>
+      <div class="badge" id="comboInfo">Combinación <strong>#1 / 64</strong></div>
+    </div>
+
+    <div id="jointsInfo" class="badge" style="display:none;">
+      <strong>Comparativa de los 4 sistemas de unión:</strong><br/>
+      1. Twist-Lock (ámbar): Bayoneta circular.<br/>
+      2. Slide-Lock (cian): Raíl cola de milano.<br/>
+      3. Pin-Lock (verde): Placa bulkhead + 2 pernos.<br/>
+      4. Mag-Lock (morado): Placas octogonales + aro emisivo.
+    </div>
+  </aside>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+    const viewport = document.getElementById('viewport');
+    const statusEl = document.getElementById('status');
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0e1117);
+
+    const camera = new THREE.PerspectiveCamera(42, viewport.clientWidth / viewport.clientHeight, 0.01, 50);
+    camera.position.set(0.55, 0.25, 0.55);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+    renderer.setSize(viewport.clientWidth, viewport.clientHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    viewport.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.target.set(0, 0, -0.12);
+
+    // Iluminación estudio
+    scene.add(new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 1.1));
+    const keyLight = new THREE.DirectionalLight(0xffffff, 2.2);
+    keyLight.position.set(1.5, 2.5, 1.8);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(1024, 1024);
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.9);
+    rimLight.position.set(-1.5, 1.0, -1.5);
+    scene.add(rimLight);
+
+    const grid = new THREE.GridHelper(2.0, 20, 0x334155, 0x1e293b);
+    grid.position.y = -0.22;
+    scene.add(grid);
+
+    const weaponGroup = new THREE.Group();
+    const jointsGroup = new THREE.Group();
+    jointsGroup.visible = false;
+    scene.add(weaponGroup);
+    scene.add(jointsGroup);
+
+    const loader = new GLTFLoader();
+    const cache = new Map();
+
+    async function loadGLB(name) {
+      if (cache.has(name)) return cache.get(name).clone(true);
+      const gltf = await loader.loadAsync(`./assets/glb/${name}.glb`);
+      gltf.scene.traverse((obj) => {
+        if (obj.isMesh) {
+          obj.castShadow = true;
+          obj.receiveShadow = true;
+        }
+      });
+      cache.set(name, gltf.scene);
+      return gltf.scene.clone(true);
+    }
+
+    let currentStock = null;
+    let currentCam = null;
+    let currentBarrel = null;
+    let socketZ = -0.26; // En Three.js (+Y de Blender pasa a -Z)
+    let animT = 1.0;
+
+    async function rebuildWeapon() {
+      const s = document.getElementById('selStock').value;
+      const c = document.getElementById('selCam').value;
+      const b = document.getElementById('selBarrel').value;
+
+      statusEl.textContent = `Cargando ${s} + ${c} + ${b}...`;
+      weaponGroup.clear();
+
+      const [stock, cam, barrel] = await Promise.all([
+        loadGLB(`${s}_Culata`),
+        loadGLB(`${c}_Camara`),
+        loadGLB(`${b}_Canon`),
+      ]);
+
+      // Localizar el nodo Empty Socket_Canon dentro de la cámara
+      const socket = cam.getObjectByName('Socket_Canon');
+      socketZ = socket ? socket.position.z : -0.26;
+
+      currentStock = stock;
+      currentCam = cam;
+      currentBarrel = barrel;
+      weaponGroup.add(stock, cam, barrel);
+
+      animT = 0.0;
+      const idx = (parseInt(s[2]) - 1) * 16 + (parseInt(c[2]) - 1) * 4 + parseInt(b[2]);
+      document.getElementById('comboInfo').innerHTML =
+        `Combinación <strong>#${idx} / 64</strong><br/>Socket_Canon Z: <strong>${(-socketZ * 100).toFixed(1)} cm</strong>`;
+      statusEl.textContent = `Listo — ${s}_Culata + ${c}_Camara + ${b}_Canon`;
+    }
+
+    async function loadJointsShowcase() {
+      jointsGroup.clear();
+      const files = ['joint_01_twist', 'joint_02_slide', 'joint_03_pin', 'joint_04_mag'];
+      const xs = [-0.24, -0.08, 0.08, 0.24];
+      for (let i = 0; i < files.length; i++) {
+        const g = await loadGLB(files[i]);
+        g.position.set(xs[i], 0, 0);
+        jointsGroup.add(g);
+      }
+    }
+
+    function updateTransforms(dt) {
+      if (!currentStock || !currentCam || !currentBarrel) return;
+      animT = Math.min(1.0, animT + dt * 3.2);
+      const ease = 1 - Math.pow(1 - animT, 3);
+      const explode = parseFloat(document.getElementById('rngExplode').value) / 100.0;
+      const jointType = document.getElementById('selJoint').value;
+
+      const offset = explode * 0.14 + (1 - ease) * 0.08;
+      currentStock.position.set(0, 0, offset);
+      currentBarrel.position.set(0, 0, socketZ - offset);
+
+      // Animación específica según el sistema de enganche
+      currentStock.rotation.set(0, 0, 0);
+      currentBarrel.rotation.set(0, 0, 0);
+      if (jointType === 'twist') {
+        const rot = (1 - ease) * (Math.PI / 4);
+        currentStock.rotation.z = rot;
+        currentBarrel.rotation.z = -rot;
+      } else if (jointType === 'slide') {
+        currentStock.position.y = (1 - ease) * 0.05;
+      } else if (jointType === 'mag') {
+        const bounce = Math.sin(animT * Math.PI) * 0.012 * (1 - animT);
+        currentStock.position.z += bounce;
+        currentBarrel.position.z -= bounce;
+      }
+    }
+
+    // Eventos UI
+    ['selStock', 'selCam', 'selBarrel', 'selJoint'].forEach((id) => {
+      document.getElementById(id).addEventListener('change', rebuildWeapon);
+    });
+    document.getElementById('rngExplode').addEventListener('input', (e) => {
+      document.getElementById('lblExplode').textContent = `${e.target.value}%`;
+    });
+    document.getElementById('btnRandom').addEventListener('click', () => {
+      const opts = ['A01', 'A02', 'A03', 'A04'];
+      const pick = () => opts[Math.floor(Math.random() * opts.length)];
+      document.getElementById('selStock').value = pick();
+      document.getElementById('selCam').value = pick();
+      document.getElementById('selBarrel').value = pick();
+      rebuildWeapon();
+    });
+
+    document.getElementById('tabWeapon').addEventListener('click', () => {
+      document.getElementById('tabWeapon').classList.add('active');
+      document.getElementById('tabJoints').classList.remove('active');
+      document.getElementById('weaponControls').style.display = 'flex';
+      document.getElementById('jointsInfo').style.display = 'none';
+      weaponGroup.visible = true;
+      jointsGroup.visible = false;
+      controls.target.set(0, 0, -0.12);
+    });
+
+    document.getElementById('tabJoints').addEventListener('click', () => {
+      document.getElementById('tabJoints').classList.add('active');
+      document.getElementById('tabWeapon').classList.remove('active');
+      document.getElementById('weaponControls').style.display = 'none';
+      document.getElementById('jointsInfo').style.display = 'block';
+      weaponGroup.visible = false;
+      jointsGroup.visible = true;
+      controls.target.set(0, 0, 0);
+      camera.position.set(0.0, 0.22, 0.45);
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = viewport.clientWidth / viewport.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(viewport.clientWidth, viewport.clientHeight);
+    });
+
+    let last = performance.now();
+    renderer.setAnimationLoop((now) => {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      updateTransforms(dt);
+      controls.update();
+      renderer.render(scene, camera);
+    });
+
+    Promise.all([rebuildWeapon(), loadJointsShowcase()]).catch((err) => {
+      statusEl.textContent = `Error cargando GLB: ${err.message}`;
+      console.error(err);
+    });
+  </script>
+</body>
+</html>

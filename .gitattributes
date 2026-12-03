@@ -1,0 +1,7 @@
+# Git LFS únicamente para binarios fuente pesados de Blender/3D.
+# IMPORTANTE: *.glb, *.gltf, *.png, *.gif y *.mp4 quedan FUERA de LFS para que
+# GitHub muestre vistas previas en README.md y el visor Three.js en web sirva los modelos reales.
+*.blend filter=lfs diff=lfs merge=lfs -text
+*.fbx filter=lfs diff=lfs merge=lfs -text
+*.exr filter=lfs diff=lfs merge=lfs -text
+*.hdr filter=lfs diff=lfs merge=lfs -text
