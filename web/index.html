@@ -69,6 +69,54 @@
       line-height: 1.45;
     }
     .badge strong { color: var(--text); }
+    #partsPanel {
+      position: absolute;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(880px, calc(100% - 28px));
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      background: rgba(22, 27, 36, 0.82);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      z-index: 5;
+    }
+    .part-col {
+      padding: 12px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+    .part-col + .part-col { border-left: 1px solid var(--border); }
+    .part-kind {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--accent);
+      font-weight: 700;
+    }
+    .part-owner { color: var(--muted); font-weight: 500; }
+    .part-name {
+      font-size: 14px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .part-desc {
+      font-size: 12px;
+      line-height: 1.45;
+      color: var(--muted);
+    }
+    @media (max-width: 640px) {
+      #partsPanel { grid-template-columns: 1fr; }
+      .part-col + .part-col { border-left: none; border-top: 1px solid var(--border); }
+    }
     #status {
       position: absolute;
       left: 14px;
@@ -92,6 +140,23 @@
 </head>
 <body>
   <div id="viewport">
+    <div id="partsPanel">
+      <div class="part-col" data-part="culata">
+        <div class="part-kind">Culata <span class="part-owner"></span></div>
+        <div class="part-name">—</div>
+        <div class="part-desc"></div>
+      </div>
+      <div class="part-col" data-part="camara">
+        <div class="part-kind">Cámara <span class="part-owner"></span></div>
+        <div class="part-name">—</div>
+        <div class="part-desc"></div>
+      </div>
+      <div class="part-col" data-part="canon">
+        <div class="part-kind">Cañón <span class="part-owner"></span></div>
+        <div class="part-name">—</div>
+        <div class="part-desc"></div>
+      </div>
+    </div>
     <div id="status">Cargando modelos...</div>
   </div>
 
@@ -109,32 +174,17 @@
     <div id="weaponControls" class="group">
       <div class="group">
         <label for="selStock">Culata (Trasero)</label>
-        <select id="selStock">
-          <option value="A01">Fran — Plátano Amarillo</option>
-          <option value="A02">Aurem — Plátano Verde-Lima</option>
-          <option value="A03">Olaia — Plátano Dorado</option>
-          <option value="A04">Carles — Plátano Tropical</option>
-        </select>
+        <select id="selStock"></select>
       </div>
 
       <div class="group">
         <label for="selCam">Cámara (Núcleo + Socket_Canon)</label>
-        <select id="selCam">
-          <option value="A01">Fran — Plátano Amarillo</option>
-          <option value="A02">Aurem — Plátano Verde-Lima</option>
-          <option value="A03">Olaia — Plátano Dorado</option>
-          <option value="A04">Carles — Plátano Tropical</option>
-        </select>
+        <select id="selCam"></select>
       </div>
 
       <div class="group">
         <label for="selBarrel">Cañón (Delantero)</label>
-        <select id="selBarrel">
-          <option value="A01">Fran — Plátano Amarillo</option>
-          <option value="A02">Aurem — Plátano Verde-Lima</option>
-          <option value="A03">Olaia — Plátano Dorado</option>
-          <option value="A04">Carles — Plátano Tropical</option>
-        </select>
+        <select id="selBarrel"></select>
       </div>
 
       <div class="group">
@@ -230,6 +280,95 @@
       return gltf.scene.clone(true);
     }
 
+    // ---- Info de armas/piezas desde assets/info/A0X_<nombre>.md ----
+    // Nombre del arma ("# ..."), autor ("Autor: ...") y piezas ("## Pieza: Nombre")
+    // salen SOLO del .md; aquí únicamente se indica qué archivo corresponde a cada código.
+    const INFO_FILES = {
+      A01: 'A01_fran.md',
+      A02: 'A02_aurem.md',
+      A03: 'A03_olaia.md',
+      A04: 'A04_carles.md',
+    };
+    const CODES = Object.keys(INFO_FILES);
+    const PART_SELECTS = ['selStock', 'selCam', 'selBarrel'];
+    const infoCache = new Map();
+
+    // Normaliza "Cámara"/"Camara"/"Cañón"/"Canon" -> camara / canon / culata
+    const partKey = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
+    const stripMd = (s) => s.replace(/\*\*|__|\*|_|`/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1');
+
+    function parseWeaponMd(md) {
+      const info = { title: '', author: '', parts: {} };
+      let current = null;
+      md = md.replace(/<!--[\s\S]*?-->/g, '');
+      for (const raw of md.split(/\r?\n/)) {
+        const line = raw.trim();
+        const h2 = line.match(/^##\s+([^:]+):\s*(.+)$/);
+        const h1 = line.match(/^#\s+(.+)$/);
+        const author = line.match(/^autor\s*:\s*(.+)$/i);
+        if (h2) {
+          current = { name: stripMd(h2[2].trim()), desc: [] };
+          info.parts[partKey(h2[1])] = current;
+        } else if (h1) {
+          info.title = stripMd(h1[1].trim());
+          current = null;
+        } else if (/^#/.test(line)) {
+          current = null;
+        } else if (!current && author) {
+          info.author = stripMd(author[1].trim());
+        } else if (current && line) {
+          current.desc.push(stripMd(line));
+        }
+      }
+      for (const k in info.parts) info.parts[k].desc = info.parts[k].desc.join(' ');
+      return info;
+    }
+
+    async function loadInfo(code) {
+      if (infoCache.has(code)) return infoCache.get(code);
+      const p = fetch(`./assets/info/${INFO_FILES[code]}`)
+        .then((r) => (r.ok ? r.text() : Promise.reject(new Error(r.status))))
+        .then(parseWeaponMd)
+        .catch((err) => {
+          console.warn(`No se pudo cargar info de ${code}:`, err);
+          return { title: '', author: '', parts: {} };
+        });
+      infoCache.set(code, p);
+      return p;
+    }
+
+    const weaponLabel = (code, info) =>
+      [info.author, info.title].filter(Boolean).join(' — ') || code;
+
+    // Rellena los 3 selectores: primero con los códigos (para que funcionen al instante)
+    // y después con "Autor — Nombre del arma" leído de cada .md.
+    function populatePartSelects() {
+      for (const id of PART_SELECTS) {
+        const sel = document.getElementById(id);
+        sel.innerHTML = CODES.map((c) => `<option value="${c}">${c}</option>`).join('');
+      }
+      return Promise.all(CODES.map(async (code) => {
+        const label = weaponLabel(code, await loadInfo(code));
+        for (const id of PART_SELECTS) {
+          document.querySelector(`#${id} option[value="${code}"]`).textContent = label;
+        }
+      }));
+    }
+    populatePartSelects();
+
+    async function updatePartsPanel(s, c, b) {
+      const sel = { culata: s, camara: c, canon: b };
+      await Promise.all(Object.entries(sel).map(async ([part, code]) => {
+        const weapon = await loadInfo(code);
+        const info = weapon.parts[part];
+        const col = document.querySelector(`.part-col[data-part="${part}"]`);
+        col.querySelector('.part-owner').textContent = `· ${code} ${weapon.author}`.trimEnd();
+        col.querySelector('.part-name').textContent = info ? info.name : `${code}_${part}`;
+        col.querySelector('.part-name').title = info ? info.name : '';
+        col.querySelector('.part-desc').textContent = info ? info.desc : 'Sin descripción todavía.';
+      }));
+    }
+
     let currentStock = null;
     let currentCam = null;
     let currentBarrel = null;
@@ -242,6 +381,7 @@
       const b = document.getElementById('selBarrel').value;
 
       statusEl.textContent = `Cargando ${s} + ${c} + ${b}...`;
+      updatePartsPanel(s, c, b);
       weaponGroup.clear();
 
       const [stock, cam, barrel] = await Promise.all([
@@ -312,8 +452,7 @@
       document.getElementById('lblExplode').textContent = `${e.target.value}%`;
     });
     document.getElementById('btnRandom').addEventListener('click', () => {
-      const opts = ['A01', 'A02', 'A03', 'A04'];
-      const pick = () => opts[Math.floor(Math.random() * opts.length)];
+      const pick = () => CODES[Math.floor(Math.random() * CODES.length)];
       document.getElementById('selStock').value = pick();
       document.getElementById('selCam').value = pick();
       document.getElementById('selBarrel').value = pick();
@@ -325,6 +464,7 @@
       document.getElementById('tabJoints').classList.remove('active');
       document.getElementById('weaponControls').style.display = 'flex';
       document.getElementById('jointsInfo').style.display = 'none';
+      document.getElementById('partsPanel').style.display = '';
       weaponGroup.visible = true;
       jointsGroup.visible = false;
       controls.target.set(0, 0, -0.12);
@@ -335,6 +475,7 @@
       document.getElementById('tabWeapon').classList.remove('active');
       document.getElementById('weaponControls').style.display = 'none';
       document.getElementById('jointsInfo').style.display = 'block';
+      document.getElementById('partsPanel').style.display = 'none';
       weaponGroup.visible = false;
       jointsGroup.visible = true;
       controls.target.set(0, 0, 0);

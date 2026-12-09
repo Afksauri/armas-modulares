@@ -13,14 +13,15 @@ Manual de coordinación técnica y de flujo de trabajo para cualquier integrante
   - `plantillas/template_enganches.blend`: comparativa de las 4 propuestas de enganche.
   - `plantillas/selector_master.blend`: escena maestra que vincula por *Linked Libraries* las 4 armas del equipo.
   - `web/assets/glb/`: exportaciones `.glb` (`A0X_Culata.glb`, `A0X_Camara.glb`, `A0X_Canon.glb` y enganches).
+  - `web/assets/info/A0X_<nombre>.md`: ficha de cada arma. Es la **única fuente** del nombre del arma (`# Título`), su autor (`Autor: ...`) y el nombre + descripción corta de cada pieza (`## Culata: ...`, `## Cámara: ...`, `## Cañón: ...`). El visor la usa para rellenar los selectores y el panel superior; no dupliques estos nombres en `web/index.html`.
   - `scripts/`: automatización de plantillas, panel UI, validación/exportación y grabación de tutoriales.
 
 ---
 
 ## 2. Aislamiento de edición (cero conflictos en Git)
 
-- **Propiedad estricta por carpeta:** cada integrante edita **únicamente** su propio archivo `equipo/<nombre>/arma_<nombre>.blend` y sus 3 piezas exportadas en `web/assets/glb/A0X_*.glb`.
-- **Prohibido tocar archivos ajenos:** nunca modifiques el `.blend` ni los `.glb` de otras personas del equipo.
+- **Propiedad estricta por carpeta:** cada integrante edita **únicamente** su propio archivo `equipo/<nombre>/arma_<nombre>.blend`, sus 3 piezas exportadas en `web/assets/glb/A0X_*.glb` y su ficha `web/assets/info/A0X_<nombre>.md`.
+- **Prohibido tocar archivos ajenos:** nunca modifiques el `.blend`, los `.glb` ni el `.md` de otras personas del equipo.
 - **Plantillas y escenas compartidas:** `plantillas/selector_master.blend` y `plantillas/template_enganches.blend` no deben editarse a mano salvo acuerdo explícito del equipo; cuando haga falta regenerarlas, usar `scripts/build_templates.py` y coordinar el commit.
 
 ---
