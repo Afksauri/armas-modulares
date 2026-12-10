@@ -202,6 +202,19 @@
         <input id="rngExplode" type="range" min="0" max="100" value="0" />
       </div>
 
+      <div class="group">
+        <label for="selSkin">Skin de Arma (Replicable 64×)</label>
+        <select id="selSkin">
+          <option value="grafiti" selected>Grafiti Spray — THIS WEAPON KILLS ICONS</option>
+          <option value="none">Original (PBR Limpio)</option>
+        </select>
+      </div>
+
+      <div class="group">
+        <label for="rngSkin">Intensidad Skin: <span id="lblSkin">100%</span></label>
+        <input id="rngSkin" type="range" min="0" max="100" value="100" />
+      </div>
+
       <button id="btnRandom">Combinación Aleatoria</button>
       <div class="badge" id="comboInfo">Combinación <strong>#1 / 64</strong></div>
     </div>
@@ -265,19 +278,112 @@
     scene.add(jointsGroup);
 
     const loader = new GLTFLoader();
+    const texLoader = new THREE.TextureLoader();
     const cache = new Map();
 
-    async function loadGLB(name) {
-      if (cache.has(name)) return cache.get(name).clone(true);
-      const gltf = await loader.loadAsync(`./assets/glb/${name}.glb`);
-      gltf.scene.traverse((obj) => {
+    const skinTex = texLoader.load('./assets/textures/skin_grafiti_icons.png');
+    skinTex.colorSpace = THREE.SRGBColorSpace;
+    skinTex.wrapS = THREE.ClampToEdgeWrapping;
+    skinTex.wrapT = THREE.ClampToEdgeWrapping;
+
+    const skinGlobals = {
+      uSkinTex: { value: skinTex },
+      uSkinStrength: { value: 1.0 },
+    };
+
+    function patchMaterialWithSkin(mat, animShiftUniform) {
+      mat.customProgramCacheKey = () => 'armas_skin_grafiti_v1';
+      mat.onBeforeCompile = (shader) => {
+        shader.uniforms.uSkinTex = skinGlobals.uSkinTex;
+        shader.uniforms.uSkinStrength = skinGlobals.uSkinStrength;
+        shader.uniforms.uSkinAnimShift = animShiftUniform;
+
+        shader.vertexShader = shader.vertexShader
+          .replace(
+            '#include <common>',
+            `#include <common>
+            uniform vec3 uSkinAnimShift;
+            varying vec3 vSkinWeaponPos;
+            varying vec3 vSkinWorldNormal;`
+          )
+          .replace(
+            '#include <begin_vertex>',
+            `#include <begin_vertex>
+            vSkinWeaponPos = (modelMatrix * vec4(transformed, 1.0)).xyz - uSkinAnimShift;
+            vSkinWorldNormal = normalize(mat3(modelMatrix) * objectNormal);`
+          );
+
+        shader.fragmentShader = shader.fragmentShader
+          .replace(
+            '#include <common>',
+            `#include <common>
+            uniform sampler2D uSkinTex;
+            uniform float uSkinStrength;
+            varying vec3 vSkinWeaponPos;
+            varying vec3 vSkinWorldNormal;
+            float skinHash(vec3 p) {
+              p = fract(p * 0.3183099 + 0.1);
+              p *= 17.0;
+              return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+            }`
+          )
+          .replace(
+            '#include <map_fragment>',
+            `#include <map_fragment>
+            vec4 skinSample = vec4(0.0);
+            float skinMask = 0.0;
+            if (uSkinStrength > 0.01) {
+              // Blender Y = -Z_three [-0.095..0.515], Blender Z = Y_three [-0.125..0.085]
+              vec2 skinUv = vec2(
+                (-vSkinWeaponPos.z + 0.095) / 0.610,
+                (vSkinWeaponPos.y + 0.125) / 0.210
+              );
+              if (skinUv.x >= 0.0 && skinUv.x <= 1.0 && skinUv.y >= 0.0 && skinUv.y <= 1.0) {
+                skinSample = texture2D(uSkinTex, skinUv);
+                float isSpray = smoothstep(0.18, 0.50, skinSample.r + skinSample.g);
+                float sideMask = smoothstep(-0.18, 0.25, normalize(vSkinWorldNormal).x);
+                float grimeFade = mix(1.0, sideMask, isSpray);
+                float noiseWear = skinHash(floor(vSkinWeaponPos * 220.0));
+                skinMask = skinSample.a * grimeFade * uSkinStrength * mix(0.84, 1.0, noiseWear);
+                diffuseColor.rgb = mix(diffuseColor.rgb, skinSample.rgb, clamp(skinMask, 0.0, 1.0));
+              }
+            }`
+          )
+          .replace(
+            '#include <roughnessmap_fragment>',
+            `#include <roughnessmap_fragment>
+            roughnessFactor = mix(roughnessFactor, 0.86, clamp(skinMask * 0.85, 0.0, 1.0));`
+          )
+          .replace(
+            '#include <metalnessmap_fragment>',
+            `#include <metalnessmap_fragment>
+            metalnessFactor = mix(metalnessFactor, 0.0, clamp(skinMask, 0.0, 1.0));`
+          );
+      };
+      mat.needsUpdate = true;
+    }
+
+    async function loadGLB(name, animShiftUniform = null) {
+      let sceneClone;
+      if (cache.has(name)) {
+        sceneClone = cache.get(name).clone(true);
+      } else {
+        const gltf = await loader.loadAsync(`./assets/glb/${name}.glb`);
+        cache.set(name, gltf.scene);
+        sceneClone = gltf.scene.clone(true);
+      }
+      sceneClone.traverse((obj) => {
         if (obj.isMesh) {
           obj.castShadow = true;
           obj.receiveShadow = true;
+          if (animShiftUniform && obj.material) {
+            obj.material = Array.isArray(obj.material)
+              ? obj.material.map((m) => { const c = m.clone(); patchMaterialWithSkin(c, animShiftUniform); return c; })
+              : (() => { const c = obj.material.clone(); patchMaterialWithSkin(c, animShiftUniform); return c; })();
+          }
         }
       });
-      cache.set(name, gltf.scene);
-      return gltf.scene.clone(true);
+      return sceneClone;
     }
 
     // ---- Info de armas/piezas desde assets/info/A0X_<nombre>.md ----
@@ -374,6 +480,9 @@
     let currentBarrel = null;
     let socketZ = -0.26; // En Three.js (+Y de Blender pasa a -Z)
     let animT = 1.0;
+    const stockShiftUniform = { value: new THREE.Vector3() };
+    const camShiftUniform = { value: new THREE.Vector3() };
+    const barrelShiftUniform = { value: new THREE.Vector3() };
 
     async function rebuildWeapon() {
       const s = document.getElementById('selStock').value;
@@ -385,9 +494,9 @@
       weaponGroup.clear();
 
       const [stock, cam, barrel] = await Promise.all([
-        loadGLB(`${s}_Culata`),
-        loadGLB(`${c}_Camara`),
-        loadGLB(`${b}_Canon`),
+        loadGLB(`${s}_Culata`, stockShiftUniform),
+        loadGLB(`${c}_Camara`, camShiftUniform),
+        loadGLB(`${b}_Canon`, barrelShiftUniform),
       ]);
 
       // Localizar el nodo Empty Socket_Canon dentro de la cámara
@@ -442,12 +551,28 @@
         currentStock.position.z += bounce;
         currentBarrel.position.z -= bounce;
       }
+
+      stockShiftUniform.value.copy(currentStock.position);
+      camShiftUniform.value.copy(currentCam.position);
+      barrelShiftUniform.value.set(
+        currentBarrel.position.x,
+        currentBarrel.position.y,
+        currentBarrel.position.z - socketZ
+      );
     }
 
     // Eventos UI
     ['selStock', 'selCam', 'selBarrel', 'selJoint'].forEach((id) => {
       document.getElementById(id).addEventListener('change', rebuildWeapon);
     });
+    function syncSkinUI() {
+      const mode = document.getElementById('selSkin').value;
+      const pct = parseFloat(document.getElementById('rngSkin').value);
+      document.getElementById('lblSkin').textContent = `${Math.round(pct)}%`;
+      skinGlobals.uSkinStrength.value = (mode === 'grafiti') ? (pct / 100.0) : 0.0;
+    }
+    document.getElementById('selSkin').addEventListener('change', syncSkinUI);
+    document.getElementById('rngSkin').addEventListener('input', syncSkinUI);
     document.getElementById('rngExplode').addEventListener('input', (e) => {
       document.getElementById('lblExplode').textContent = `${e.target.value}%`;
     });

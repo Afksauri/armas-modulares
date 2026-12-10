@@ -44,34 +44,86 @@ if errors:
         print("  -", e)
     sys.exit(1)
 
-for col_name in required:
-    col = bpy.data.collections[col_name]
-    objs = list(col.all_objects)
+def _bypass_skin_for_export():
+    saved = []
+    for mat in bpy.data.materials:
+        if not mat.node_tree:
+            continue
+        nt = mat.node_tree
+        bsdf = next((n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'), None)
+        if not bsdf:
+            continue
+        m_grime = nt.nodes.get("Mix_Skin_Grime")
+        m_spray = nt.nodes.get("Mix_Skin_Spray")
+        m_rough = nt.nodes.get("Mix_Skin_Rough")
+        m_metal = nt.nodes.get("Mix_Skin_Metal")
+        if not (m_spray or m_grime):
+            continue
+        snap = {}
+        for sock_name, mix_first in (
+            ("Base Color", m_grime or m_spray),
+            ("Roughness", m_rough),
+            ("Metallic", m_metal),
+        ):
+            if mix_first is None:
+                continue
+            bsdf_in = bsdf.inputs[sock_name]
+            snap[sock_name] = bsdf_in.links[0].from_socket if bsdf_in.is_linked else None
+            a_in = mix_first.inputs["A"]
+            for lk in list(bsdf_in.links):
+                nt.links.remove(lk)
+            if a_in.is_linked:
+                nt.links.new(a_in.links[0].from_socket, bsdf_in)
+            elif sock_name == "Base Color":
+                bsdf_in.default_value = tuple(a_in.default_value)
+            else:
+                bsdf_in.default_value = float(a_in.default_value)
+        saved.append((nt, bsdf, snap))
+    return saved
 
-    # Guardar location de las mallas (por si el .blend esta en estado UNIDO o SEPARADO)
-    # y exportar centrado en (0,0,0) local para Three.js
-    saved_locs = {}
-    for o in objs:
-        if o.type == 'MESH':
-            saved_locs[o] = o.location.copy()
-            o.location = Vector((0.0, 0.0, 0.0))
 
-    bpy.ops.object.select_all(action='DESELECT')
-    for o in objs:
-        o.select_set(True)
-    bpy.context.view_layer.objects.active = objs[0]
-    out_glb = os.path.join(GLB_DIR, f"{col_name}.glb")
-    bpy.ops.export_scene.gltf(
-        filepath=out_glb,
-        export_format='GLB',
-        use_selection=True,
-        export_yup=True,
-        export_apply=True,
-    )
+def _restore_skin_after_export(saved):
+    for nt, bsdf, snap in saved:
+        for sock_name, orig_from in snap.items():
+            bsdf_in = bsdf.inputs[sock_name]
+            for lk in list(bsdf_in.links):
+                nt.links.remove(lk)
+            if orig_from is not None:
+                nt.links.new(orig_from, bsdf_in)
 
-    for o, loc in saved_locs.items():
-        o.location = loc
 
-    print(f"[OK] Exportado {out_glb}")
+saved_skin = _bypass_skin_for_export()
+try:
+    for col_name in required:
+        col = bpy.data.collections[col_name]
+        objs = list(col.all_objects)
+
+        # Guardar location de las mallas (por si el .blend esta en estado UNIDO o SEPARADO)
+        # y exportar centrado en (0,0,0) local para Three.js
+        saved_locs = {}
+        for o in objs:
+            if o.type == 'MESH':
+                saved_locs[o] = o.location.copy()
+                o.location = Vector((0.0, 0.0, 0.0))
+
+        bpy.ops.object.select_all(action='DESELECT')
+        for o in objs:
+            o.select_set(True)
+        bpy.context.view_layer.objects.active = objs[0]
+        out_glb = os.path.join(GLB_DIR, f"{col_name}.glb")
+        bpy.ops.export_scene.gltf(
+            filepath=out_glb,
+            export_format='GLB',
+            use_selection=True,
+            export_yup=True,
+            export_apply=True,
+        )
+
+        for o, loc in saved_locs.items():
+            o.location = loc
+
+        print(f"[OK] Exportado {out_glb}")
+finally:
+    _restore_skin_after_export(saved_skin)
 
 print(f"[DONE] Validacion y exportacion completadas para {prefix}.")
