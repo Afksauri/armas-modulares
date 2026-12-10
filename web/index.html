@@ -26,15 +26,54 @@
     }
     #viewport { flex: 1; position: relative; }
     #hud {
+      position: fixed;
+      top: 60px;
+      right: 12px;
       width: 276px;
-      background: var(--panel);
-      border-left: 1px solid var(--border);
+      max-height: calc(100vh - 72px);
+      background: rgba(22, 27, 36, 0.96);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
       padding: 16px;
       display: flex;
       flex-direction: column;
       gap: 13px;
       overflow-y: auto;
+      z-index: 20;
+      transform-origin: top right;
+      transition: opacity 0.16s ease, transform 0.16s ease, visibility 0.16s;
     }
+    #hud.collapsed {
+      opacity: 0;
+      transform: translateY(-6px) scale(0.97);
+      visibility: hidden;
+      pointer-events: none;
+    }
+    #btnSettings {
+      position: fixed;
+      top: 12px;
+      right: 12px;
+      width: 38px;
+      height: 38px;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 8px;
+      background: rgba(22, 27, 36, 0.88);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      z-index: 21;
+    }
+    #btnSettings svg { transition: transform 0.25s ease; }
+    #btnSettings[aria-expanded="true"] {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.2);
+    }
+    #btnSettings[aria-expanded="true"] svg { transform: rotate(60deg); }
     h1 { font-size: 16px; font-weight: 700; letter-spacing: 0.3px; }
     .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
     button {
@@ -99,17 +138,82 @@
       color: #e0f2fe;
       font-weight: 700;
     }
-    #mkSelector {
+    #mkDock {
       position: absolute;
       bottom: 14px;
       left: 50%;
       transform: translateX(-50%);
-      width: min(940px, calc(100% - 28px));
+      width: min(1520px, calc(100% - 28px));
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      z-index: 6;
+    }
+    #mkSelector {
+      position: relative;
+      flex: 1;
+      min-width: 0;
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 10px;
-      z-index: 6;
     }
+    #dockPresets {
+      flex: 0 0 248px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .dock-preset {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 2px;
+      min-height: 58px;
+      padding: 6px 9px;
+      text-align: left;
+      border-radius: 8px;
+      background: rgba(22, 27, 36, 0.88);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.38);
+    }
+    .dock-preset .dp-title {
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1.25;
+      color: var(--text);
+    }
+    .dock-preset .dp-meta {
+      font-size: 10px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .dock-preset.active {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: var(--accent);
+    }
+    .dock-preset.active .dp-meta { color: #bae6fd; }
+    #btnDockRandom {
+      flex: 0 0 auto;
+      width: 76px;
+      aspect-ratio: 1 / 1;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 10px;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.24), rgba(22, 27, 36, 0.92));
+      border-color: rgba(56, 189, 248, 0.55);
+      color: #e0f2fe;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.38);
+    }
+    #btnDockRandom:hover { background: rgba(56, 189, 248, 0.32); border-color: var(--accent); color: #fff; }
+    #btnDockRandom:active svg { transform: rotate(-20deg) scale(0.92); }
+    #btnDockRandom svg { transition: transform 0.12s; }
     .mk-col {
       display: flex;
       flex-direction: column;
@@ -162,7 +266,7 @@
       display: flex;
       align-items: stretch;
       gap: 8px;
-      min-height: 100px;
+      min-height: 132px;
       overflow: hidden;
       cursor: pointer;
       outline: none;
@@ -225,11 +329,8 @@
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-    }
-    .mk-counter {
-      color: var(--muted);
-      font-variant-numeric: tabular-nums;
-      flex-shrink: 0;
+      margin-left: auto;
+      text-align: right;
     }
     .mk-part-name {
       font-size: 13.5px;
@@ -250,7 +351,7 @@
       line-height: 1.38;
       color: var(--muted);
       display: -webkit-box;
-      -webkit-line-clamp: 2;
+      -webkit-line-clamp: 5;
       -webkit-box-orient: vertical;
       overflow: hidden;
       margin-top: 2px;
@@ -290,10 +391,42 @@
       color: var(--muted);
       z-index: 5;
     }
-    #mkHint {
+    #viewTitle {
       position: absolute;
-      right: 14px;
       top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 5;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+      text-align: center;
+    }
+    #viewTitle h2 {
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      color: var(--text);
+      text-shadow: 0 2px 14px rgba(0, 0, 0, 0.6);
+      white-space: nowrap;
+    }
+    #mkPrompt {
+      position: absolute;
+      left: 50%;
+      bottom: calc(100% + 8px);
+      transform: translateX(-50%);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11px;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--muted);
+      white-space: nowrap;
+      pointer-events: none;
+      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.7);
+    }
+    #mkHint {
       background: rgba(22, 27, 36, 0.78);
       border: 1px solid var(--border);
       padding: 6px 10px;
@@ -305,9 +438,17 @@
     }
     @media (max-width: 960px) {
       #mkHint { display: none; }
-      #hud { width: 236px; padding: 14px; }
+      #viewTitle h2 { font-size: 20px; }
+      #hud { width: 250px; padding: 14px; }
+    }
+    @media (max-width: 1100px) {
+      #dockPresets { flex-basis: 180px; }
+      .dock-preset { min-height: 48px; padding: 5px 7px; }
+      .dock-preset .dp-meta { display: none; }
+      #btnDockRandom { width: 58px; }
     }
     @media (max-width: 720px) {
+      #dockPresets { display: none; }
       #mkSelector { gap: 6px; }
       .mk-card { padding: 7px 8px; min-height: 76px; }
       .mk-desc, .mk-peek { display: none; }
@@ -325,8 +466,14 @@
 <body>
   <div id="viewport">
     <div id="status">Cargando modelos...</div>
-    <div id="mkHint">←/→ enfocar · ↑/↓ pieza · rueda ratón · R aleatoria · Esc vista completa</div>
+    <div id="viewTitle">
+      <h2>Cadáver Exquisito</h2>
+      <div id="mkHint">←/→ enfocar · ↑/↓ pieza · rueda ratón · R aleatoria · Esc vista completa</div>
+    </div>
+    <div id="mkDock">
+    <div id="dockPresets" role="group" aria-label="Arma completa"></div>
     <div id="mkSelector" role="region" aria-label="Selector de piezas estilo Mario Kart">
+      <div id="mkPrompt" aria-hidden="true">Selecciona tu arma</div>
       <div class="mk-col" data-part="culata" data-select="selStock">
         <button type="button" class="mk-arrow mk-up" data-dir="-1" aria-label="Culata anterior">
           <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 10L8 5.5L12.5 10"/></svg>
@@ -337,7 +484,6 @@
             <div class="mk-meta">
               <span class="mk-kind">Culata</span>
               <span class="mk-badge"><span class="mk-code">A01</span><span class="mk-author"></span></span>
-              <span class="mk-counter">1/4</span>
             </div>
             <div class="mk-part-name">—</div>
             <div class="mk-weapon-name">—</div>
@@ -361,7 +507,6 @@
             <div class="mk-meta">
               <span class="mk-kind">Cámara</span>
               <span class="mk-badge"><span class="mk-code">A01</span><span class="mk-author"></span></span>
-              <span class="mk-counter">1/4</span>
             </div>
             <div class="mk-part-name">—</div>
             <div class="mk-weapon-name">—</div>
@@ -385,7 +530,6 @@
             <div class="mk-meta">
               <span class="mk-kind">Cañón</span>
               <span class="mk-badge"><span class="mk-code">A01</span><span class="mk-author"></span></span>
-              <span class="mk-counter">1/4</span>
             </div>
             <div class="mk-part-name">—</div>
             <div class="mk-weapon-name">—</div>
@@ -399,9 +543,26 @@
         </button>
       </div>
     </div>
+    <button id="btnDockRandom" type="button" title="Combinación aleatoria (R)" aria-label="Combinación aleatoria">
+      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polyline points="16 3 21 3 21 8"/>
+        <line x1="4" y1="20" x2="21" y2="3"/>
+        <polyline points="21 16 21 21 16 21"/>
+        <line x1="15" y1="15" x2="21" y2="21"/>
+        <line x1="4" y1="4" x2="9" y2="9"/>
+      </svg>
+    </button>
+    </div>
   </div>
 
-  <aside id="hud">
+  <button id="btnSettings" type="button" aria-label="Ajustes" title="Ajustes" aria-expanded="false" aria-controls="hud">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="3"/>
+      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+    </svg>
+  </button>
+
+  <aside id="hud" class="collapsed" aria-hidden="true">
     <div>
       <h1>Cadáver Exquisito</h1>
       <div class="sub">Selector colaborativo 4×4×4 · Blender → Three.js</div>
@@ -1015,7 +1176,6 @@
 
         col.querySelector('.mk-code').textContent = code;
         col.querySelector('.mk-author').textContent = weapon.author ? ` · ${weapon.author}` : '';
-        col.querySelector('.mk-counter').textContent = `${idx + 1}/${n}`;
         const partNameEl = col.querySelector('.mk-part-name');
         partNameEl.textContent = partInfo ? partInfo.name : `${code}_${sec.glbSuffix}`;
         partNameEl.title = partInfo ? partInfo.name : '';
@@ -1033,7 +1193,7 @@
       });
 
       const allSame = currentCodes.culata === currentCodes.camara && currentCodes.camara === currentCodes.canon;
-      document.querySelectorAll('#weaponPresets .preset-btn').forEach((btn) => {
+      document.querySelectorAll('#weaponPresets .preset-btn, #dockPresets .dock-preset').forEach((btn) => {
         btn.classList.toggle('active', allSame && btn.dataset.code === currentCodes.culata);
       });
     }
@@ -1051,6 +1211,12 @@
       if (presets) {
         presets.innerHTML = CODES.map((code) => (
           `<button type="button" class="preset-btn" data-code="${code}">${code}</button>`
+        )).join('');
+      }
+      const dock = document.getElementById('dockPresets');
+      if (dock) {
+        dock.innerHTML = CODES.map((code) => (
+          `<button type="button" class="dock-preset" data-code="${code}"><span class="dp-title">${code}</span><span class="dp-meta">${code}</span></button>`
         )).join('');
       }
     }
@@ -1073,6 +1239,12 @@
         if (presetBtn) {
           presetBtn.textContent = shortCodeLabel(code);
           presetBtn.title = label;
+        }
+        const dockBtn = document.querySelector(`#dockPresets .dock-preset[data-code="${code}"]`);
+        if (dockBtn) {
+          dockBtn.querySelector('.dp-title').textContent = info.title || code;
+          dockBtn.querySelector('.dp-meta').textContent = shortCodeLabel(code);
+          dockBtn.title = label;
         }
       })).then(() => {
         syncCarouselUI();
@@ -1305,8 +1477,8 @@
       }, { passive: false });
     });
 
-    document.getElementById('weaponPresets').addEventListener('click', (e) => {
-      const btn = e.target.closest('.preset-btn');
+    const onPresetClick = (e) => {
+      const btn = e.target.closest('[data-code]');
       if (!btn) return;
       const code = btn.dataset.code;
       if (!CODES.includes(code)) return;
@@ -1316,7 +1488,10 @@
       });
       focusCameraOn('full', true);
       rebuildWeapon();
-    });
+    };
+    document.getElementById('weaponPresets').addEventListener('click', onPresetClick);
+    document.getElementById('dockPresets').addEventListener('click', onPresetClick);
+    document.getElementById('btnDockRandom').addEventListener('click', randomizeWeapon);
 
     document.getElementById('btnFullView').addEventListener('click', () => {
       focusCameraOn('full', true);
@@ -1385,6 +1560,16 @@
       document.getElementById('lblExplode').textContent = `${e.target.value}%`;
     });
     document.getElementById('btnRandom').addEventListener('click', randomizeWeapon);
+
+    const hudEl = document.getElementById('hud');
+    const btnSettings = document.getElementById('btnSettings');
+    function setHudOpen(open) {
+      hudEl.classList.toggle('collapsed', !open);
+      hudEl.setAttribute('aria-hidden', open ? 'false' : 'true');
+      btnSettings.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (!open && hudEl.contains(document.activeElement)) btnSettings.focus();
+    }
+    btnSettings.addEventListener('click', () => setHudOpen(hudEl.classList.contains('collapsed')));
 
     window.addEventListener('resize', () => {
       camera.aspect = viewport.clientWidth / viewport.clientHeight;
