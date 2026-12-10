@@ -13,3 +13,7 @@ desktop.ini
 # Temporales y copias redundantes de renders
 renders/gif_frames/
 renders/tutorial_interfaz_arma.mp4
+
+# Vercel local link metadata
+.vercel/
+web/.vercel/

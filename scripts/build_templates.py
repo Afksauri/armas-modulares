@@ -142,77 +142,6 @@ def add_label(text, location, col, mat):
     return obj
 
 
-# ==============================================================================
-# CONSTRUCTORES DE LOS 4 SISTEMAS DE ENSAMBLAJE
-# ==============================================================================
-
-def build_joint_01_twist(col, offset_x=0.0, mats=None):
-    bm_f = bmesh.new()
-    add_cylinder_y(bm_f, 0.024, 0.026, 0.016, segments=32, center=(0, 0.008, 0))
-    add_cylinder_y(bm_f, 0.026, 0.022, 0.010, segments=32, center=(0, 0.021, 0))
-    for k in range(3):
-        ang = math.radians(k * 120.0 + 30.0)
-        add_box(bm_f, 0.008, 0.014, 0.008, center=(math.cos(ang) * 0.025, 0.009, math.sin(ang) * 0.025))
-    obj_f = create_mesh_obj("J01_TwistLock_Hembra", bm_f, col, [mats["steel_dark"]], (offset_x, 0.0, 0.0))
-
-    bm_m = bmesh.new()
-    add_cylinder_y(bm_m, 0.022, 0.024, 0.014, segments=32, center=(0, -0.017, 0))
-    add_cylinder_y(bm_m, 0.016, 0.016, 0.018, segments=28, center=(0, -0.002, 0))
-    for k in range(3):
-        ang = math.radians(k * 120.0)
-        add_box(bm_m, 0.007, 0.006, 0.007, center=(math.cos(ang) * 0.019, 0.003, math.sin(ang) * 0.019))
-    obj_m = create_mesh_obj("J01_TwistLock_Macho", bm_m, col, [mats["accent_amber"]], (offset_x, -0.015, 0.0))
-    return obj_f, obj_m
-
-
-def build_joint_02_slide(col, offset_x=0.0, mats=None):
-    bm_f = bmesh.new()
-    add_box(bm_f, 0.042, 0.022, 0.056, center=(0, 0.011, 0))
-    add_box(bm_f, 0.008, 0.016, 0.052, center=(-0.017, -0.004, 0))
-    add_box(bm_f, 0.008, 0.016, 0.052, center=(0.017, -0.004, 0))
-    add_box(bm_f, 0.018, 0.012, 0.008, center=(0, 0.004, 0.031))
-    obj_f = create_mesh_obj("J02_SlideLock_Hembra", bm_f, col, [mats["steel_dark"]], (offset_x, 0.0, 0.0))
-
-    bm_m = bmesh.new()
-    add_box(bm_m, 0.038, 0.014, 0.052, center=(0, -0.022, 0))
-    add_box(bm_m, 0.024, 0.016, 0.046, center=(0, -0.007, 0))
-    add_box(bm_m, 0.029, 0.008, 0.040, center=(0, -0.004, 0))
-    obj_m = create_mesh_obj("J02_SlideLock_Macho", bm_m, col, [mats["accent_cyan"]], (offset_x, -0.015, 0.0))
-    return obj_f, obj_m
-
-
-def build_joint_03_pin(col, offset_x=0.0, mats=None):
-    bm_f = bmesh.new()
-    add_box(bm_f, 0.038, 0.010, 0.050, center=(0, 0.005, 0))
-    add_box(bm_f, 0.034, 0.016, 0.044, center=(0, 0.018, 0))
-    add_cylinder_x(bm_f, 0.0045, 0.046, segments=16, center=(0, 0.014, 0.013))
-    add_cylinder_x(bm_f, 0.0045, 0.046, segments=16, center=(0, 0.014, -0.013))
-    obj_f = create_mesh_obj("J03_PinLock_Hembra", bm_f, col, [mats["steel_dark"]], (offset_x, 0.0, 0.0))
-
-    bm_m = bmesh.new()
-    add_box(bm_m, 0.038, 0.010, 0.050, center=(0, -0.018, 0))
-    add_box(bm_m, 0.016, 0.024, 0.038, center=(0, -0.002, 0))
-    obj_m = create_mesh_obj("J03_PinLock_Macho", bm_m, col, [mats["accent_green"]], (offset_x, -0.015, 0.0))
-    return obj_f, obj_m
-
-
-def build_joint_04_mag(col, offset_x=0.0, mats=None):
-    bm_f = bmesh.new()
-    add_cylinder_y(bm_f, 0.024, 0.026, 0.014, segments=8, center=(0, 0.011, 0))
-    add_cylinder_y(bm_f, 0.014, 0.014, 0.006, segments=16, center=(0, 0.002, 0))
-    obj_f = create_mesh_obj("J04_MagLock_Hembra", bm_f, col, [mats["steel_dark"]], (offset_x, 0.0, 0.0))
-
-    bm_e = bmesh.new()
-    add_cylinder_y(bm_e, 0.019, 0.019, 0.004, segments=24, center=(0, -0.004, 0))
-    obj_e = create_mesh_obj("J04_MagLock_Campo", bm_e, col, [mats["emissive_blue"]], (offset_x, -0.006, 0.0))
-
-    bm_m = bmesh.new()
-    add_cylinder_y(bm_m, 0.026, 0.024, 0.014, segments=8, center=(0, -0.022, 0))
-    add_cylinder_y(bm_m, 0.014, 0.014, 0.006, segments=16, center=(0, -0.013, 0))
-    obj_m = create_mesh_obj("J04_MagLock_Macho", bm_m, col, [mats["accent_purple"]], (offset_x, -0.015, 0.0))
-    return obj_f, obj_m, obj_e
-
-
 def export_objects_glb(objects, filepath):
     bpy.ops.object.select_all(action='DESELECT')
     for obj in objects:
@@ -225,38 +154,6 @@ def export_objects_glb(objects, filepath):
         export_yup=True,
         export_apply=True,
     )
-
-
-def build_template_enganches():
-    reset_scene()
-    mats = {
-        "steel_dark": make_material("Mat_Steel_Dark", (0.12, 0.13, 0.16), metallic=0.82, roughness=0.35),
-        "accent_amber": make_material("Mat_Accent_Amber", (0.85, 0.45, 0.08), metallic=0.65, roughness=0.32),
-        "accent_cyan": make_material("Mat_Accent_Cyan", (0.10, 0.58, 0.72), metallic=0.65, roughness=0.32),
-        "accent_green": make_material("Mat_Accent_Green", (0.20, 0.62, 0.30), metallic=0.55, roughness=0.38),
-        "accent_purple": make_material("Mat_Accent_Purple", (0.45, 0.25, 0.75), metallic=0.70, roughness=0.28),
-        "emissive_blue": make_material("Mat_Emissive_Blue", (0.10, 0.75, 1.0), metallic=0.1, roughness=0.2, emission=(0.15, 0.85, 1.0), emission_strength=3.5),
-        "label": make_material("Mat_Label", (0.92, 0.94, 0.96), metallic=0.0, roughness=0.5),
-    }
-
-    configs = [
-        ("01_TwistLock_Bayoneta", -0.24, "01 TWIST-LOCK", "joint_01_twist.glb", build_joint_01_twist),
-        ("02_SlideLock_ColaMilano", -0.08, "02 SLIDE-LOCK", "joint_02_slide.glb", build_joint_02_slide),
-        ("03_PinLock_DoblePasador", 0.08, "03 PIN-LOCK", "joint_03_pin.glb", build_joint_03_pin),
-        ("04_MagLock_Magnetico", 0.24, "04 MAG-LOCK", "joint_04_mag.glb", build_joint_04_mag),
-    ]
-
-    for col_name, ox, label_txt, glb_name, builder in configs:
-        col = get_or_create_collection(col_name)
-        objs = builder(col, offset_x=0.0, mats=mats)
-        export_objects_glb(list(objs), os.path.join(GLB_DIR, glb_name))
-        for o in objs:
-            o.location.x += ox
-        add_label(label_txt, (ox, 0.0, 0.055), col, mats["label"])
-
-    out_path = os.path.join(PLANTILLAS_DIR, "template_enganches.blend")
-    bpy.ops.wm.save_as_mainfile(filepath=out_path)
-    print(f"[OK] Guardado {out_path}")
 
 
 # ==============================================================================
@@ -421,8 +318,6 @@ def build_selector_master():
 
 
 def main():
-    build_template_enganches()
-
     members = [
         {"peel_color": (0.95, 0.78, 0.10)},  # Fran (A01): Platano amarillo clasico
         {"peel_color": (0.62, 0.80, 0.16)},  # Aurem (A02): Platano verde-lima

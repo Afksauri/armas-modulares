@@ -3,7 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Armas Modulares — Selector Three.js</title>
+  <meta name="sentry-dsn" content="" />
+  <link rel="icon" href="data:," />
+  <title>Cadáver Exquisito — Selector Three.js</title>
   <style>
     :root {
       --bg: #0e1117;
@@ -24,19 +26,18 @@
     }
     #viewport { flex: 1; position: relative; }
     #hud {
-      width: 310px;
+      width: 276px;
       background: var(--panel);
       border-left: 1px solid var(--border);
-      padding: 18px;
+      padding: 16px;
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: 13px;
       overflow-y: auto;
     }
     h1 { font-size: 16px; font-weight: 700; letter-spacing: 0.3px; }
     .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
-    .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-    .tab, button {
+    button {
       background: #1f2735;
       color: var(--text);
       border: 1px solid var(--border);
@@ -46,7 +47,6 @@
       cursor: pointer;
       transition: 0.15s;
     }
-    .tab.active { background: var(--accent); color: #08121d; border-color: var(--accent); font-weight: 700; }
     button:hover { border-color: var(--accent); }
     .group { display: flex; flex-direction: column; gap: 6px; }
     label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); }
@@ -69,64 +69,248 @@
       line-height: 1.45;
     }
     .badge strong { color: var(--text); }
-    #partsPanel {
+    .btn-random {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.2), rgba(31, 39, 53, 0.95));
+      border-color: rgba(56, 189, 248, 0.55);
+      font-weight: 700;
+      color: #e0f2fe;
+    }
+    .btn-random:hover {
+      background: rgba(56, 189, 248, 0.28);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    .preset-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .preset-btn {
+      padding: 7px 8px;
+      font-size: 11px;
+      text-align: left;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .preset-btn.active {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: var(--accent);
+      color: #e0f2fe;
+      font-weight: 700;
+    }
+    #mkSelector {
       position: absolute;
-      top: 14px;
+      bottom: 14px;
       left: 50%;
       transform: translateX(-50%);
-      width: min(880px, calc(100% - 28px));
+      width: min(940px, calc(100% - 28px));
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      background: rgba(22, 27, 36, 0.82);
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      z-index: 6;
+    }
+    .mk-col {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
+    }
+    .mk-arrow {
+      width: 100%;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: rgba(22, 27, 36, 0.90);
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
       border: 1px solid var(--border);
-      border-radius: 10px;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
-      z-index: 5;
+      color: var(--text);
+      padding: 0 10px;
+      font-size: 11px;
+      cursor: pointer;
+      transition: background 0.14s, border-color 0.14s, transform 0.1s, color 0.14s;
     }
-    .part-col {
-      padding: 12px 16px;
+    .mk-up { border-radius: 10px 10px 4px 4px; }
+    .mk-up:active { transform: translateY(-2px); }
+    .mk-down { border-radius: 4px 4px 10px 10px; }
+    .mk-down:active { transform: translateY(2px); }
+    .mk-arrow:hover {
+      background: rgba(56, 189, 248, 0.18);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    .mk-arrow svg { flex-shrink: 0; }
+    .mk-peek {
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 75%;
+      transition: color 0.14s;
+    }
+    .mk-arrow:hover .mk-peek { color: #dbeafe; }
+    .mk-card {
+      background: rgba(22, 27, 36, 0.88);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 10px 9px 12px;
+      display: flex;
+      align-items: stretch;
+      gap: 8px;
+      min-height: 100px;
+      overflow: hidden;
+      cursor: pointer;
+      outline: none;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.38);
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .mk-col.is-focused .mk-card {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.4), 0 10px 26px rgba(0, 0, 0, 0.45);
+    }
+    .mk-col.is-focused .mk-kind::before {
+      content: '● ';
+      color: var(--accent);
+    }
+    .mk-card.is-loading {
+      animation: mkPulse 1.1s ease-in-out infinite;
+    }
+    @keyframes mkPulse {
+      0%, 100% { border-color: rgba(56, 189, 248, 0.35); }
+      50% { border-color: rgba(56, 189, 248, 0.95); }
+    }
+    .mk-card-body {
+      flex: 1;
+      min-width: 0;
       display: flex;
       flex-direction: column;
-      gap: 4px;
-      min-width: 0;
+      gap: 3px;
     }
-    .part-col + .part-col { border-left: 1px solid var(--border); }
-    .part-kind {
+    .mk-card-body.anim-next {
+      animation: mkSlideFromBottom 180ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .mk-card-body.anim-prev {
+      animation: mkSlideFromTop 180ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes mkSlideFromBottom {
+      from { opacity: 0.25; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes mkSlideFromTop {
+      from { opacity: 0.25; transform: translateY(-14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .mk-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
       font-size: 10px;
+    }
+    .mk-kind {
       text-transform: uppercase;
       letter-spacing: 0.8px;
       color: var(--accent);
-      font-weight: 700;
+      font-weight: 800;
+      flex-shrink: 0;
     }
-    .part-owner { color: var(--muted); font-weight: 500; }
-    .part-name {
-      font-size: 14px;
+    .mk-badge {
+      color: #cbd5e1;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .mk-counter {
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+    .mk-part-name {
+      font-size: 13.5px;
       font-weight: 700;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .part-desc {
-      font-size: 12px;
-      line-height: 1.45;
-      color: var(--muted);
+    .mk-weapon-name {
+      font-size: 11px;
+      color: #94a3b8;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
-    @media (max-width: 640px) {
-      #partsPanel { grid-template-columns: 1fr; }
-      .part-col + .part-col { border-left: none; border-top: 1px solid var(--border); }
+    .mk-desc {
+      font-size: 11px;
+      line-height: 1.38;
+      color: var(--muted);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      margin-top: 2px;
+    }
+    .mk-pips {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+    .mk-pip {
+      width: 6px;
+      height: 6px;
+      padding: 0;
+      border: none;
+      border-radius: 999px;
+      background: #334155;
+      cursor: pointer;
+      transition: height 0.16s, background 0.16s;
+    }
+    .mk-pip:hover { background: #64748b; }
+    .mk-pip.active {
+      height: 18px;
+      background: var(--accent);
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.55);
     }
     #status {
       position: absolute;
       left: 14px;
-      bottom: 14px;
+      top: 14px;
       background: rgba(22, 27, 36, 0.85);
       border: 1px solid var(--border);
       padding: 6px 10px;
       border-radius: 6px;
       font-size: 12px;
       color: var(--muted);
+      z-index: 5;
+    }
+    #mkHint {
+      position: absolute;
+      right: 14px;
+      top: 14px;
+      background: rgba(22, 27, 36, 0.78);
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 11px;
+      color: var(--muted);
+      z-index: 5;
+      pointer-events: none;
+    }
+    @media (max-width: 960px) {
+      #mkHint { display: none; }
+      #hud { width: 236px; padding: 14px; }
+    }
+    @media (max-width: 720px) {
+      #mkSelector { gap: 6px; }
+      .mk-card { padding: 7px 8px; min-height: 76px; }
+      .mk-desc, .mk-peek { display: none; }
     }
   </style>
   <script type="importmap">
@@ -140,70 +324,123 @@
 </head>
 <body>
   <div id="viewport">
-    <div id="partsPanel">
-      <div class="part-col" data-part="culata">
-        <div class="part-kind">Culata <span class="part-owner"></span></div>
-        <div class="part-name">—</div>
-        <div class="part-desc"></div>
+    <div id="status">Cargando modelos...</div>
+    <div id="mkHint">←/→ enfocar · ↑/↓ pieza · rueda ratón · R aleatoria · Esc vista completa</div>
+    <div id="mkSelector" role="region" aria-label="Selector de piezas estilo Mario Kart">
+      <div class="mk-col" data-part="culata" data-select="selStock">
+        <button type="button" class="mk-arrow mk-up" data-dir="-1" aria-label="Culata anterior">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 10L8 5.5L12.5 10"/></svg>
+          <span class="mk-peek"></span>
+        </button>
+        <div class="mk-card" tabindex="0">
+          <div class="mk-card-body">
+            <div class="mk-meta">
+              <span class="mk-kind">Culata</span>
+              <span class="mk-badge"><span class="mk-code">A01</span><span class="mk-author"></span></span>
+              <span class="mk-counter">1/4</span>
+            </div>
+            <div class="mk-part-name">—</div>
+            <div class="mk-weapon-name">—</div>
+            <div class="mk-desc"></div>
+          </div>
+          <div class="mk-pips" aria-label="Versión Culata"></div>
+        </div>
+        <button type="button" class="mk-arrow mk-down" data-dir="1" aria-label="Siguiente Culata">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 6L8 10.5L12.5 6"/></svg>
+          <span class="mk-peek"></span>
+        </button>
       </div>
-      <div class="part-col" data-part="camara">
-        <div class="part-kind">Cámara <span class="part-owner"></span></div>
-        <div class="part-name">—</div>
-        <div class="part-desc"></div>
+
+      <div class="mk-col" data-part="camara" data-select="selCam">
+        <button type="button" class="mk-arrow mk-up" data-dir="-1" aria-label="Cámara anterior">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 10L8 5.5L12.5 10"/></svg>
+          <span class="mk-peek"></span>
+        </button>
+        <div class="mk-card" tabindex="0">
+          <div class="mk-card-body">
+            <div class="mk-meta">
+              <span class="mk-kind">Cámara</span>
+              <span class="mk-badge"><span class="mk-code">A01</span><span class="mk-author"></span></span>
+              <span class="mk-counter">1/4</span>
+            </div>
+            <div class="mk-part-name">—</div>
+            <div class="mk-weapon-name">—</div>
+            <div class="mk-desc"></div>
+          </div>
+          <div class="mk-pips" aria-label="Versión Cámara"></div>
+        </div>
+        <button type="button" class="mk-arrow mk-down" data-dir="1" aria-label="Siguiente Cámara">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 6L8 10.5L12.5 6"/></svg>
+          <span class="mk-peek"></span>
+        </button>
       </div>
-      <div class="part-col" data-part="canon">
-        <div class="part-kind">Cañón <span class="part-owner"></span></div>
-        <div class="part-name">—</div>
-        <div class="part-desc"></div>
+
+      <div class="mk-col" data-part="canon" data-select="selBarrel">
+        <button type="button" class="mk-arrow mk-up" data-dir="-1" aria-label="Cañón anterior">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 10L8 5.5L12.5 10"/></svg>
+          <span class="mk-peek"></span>
+        </button>
+        <div class="mk-card" tabindex="0">
+          <div class="mk-card-body">
+            <div class="mk-meta">
+              <span class="mk-kind">Cañón</span>
+              <span class="mk-badge"><span class="mk-code">A01</span><span class="mk-author"></span></span>
+              <span class="mk-counter">1/4</span>
+            </div>
+            <div class="mk-part-name">—</div>
+            <div class="mk-weapon-name">—</div>
+            <div class="mk-desc"></div>
+          </div>
+          <div class="mk-pips" aria-label="Versión Cañón"></div>
+        </div>
+        <button type="button" class="mk-arrow mk-down" data-dir="1" aria-label="Siguiente Cañón">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 6L8 10.5L12.5 6"/></svg>
+          <span class="mk-peek"></span>
+        </button>
       </div>
     </div>
-    <div id="status">Cargando modelos...</div>
   </div>
 
   <aside id="hud">
     <div>
-      <h1>Armas Modulares 4×4×4</h1>
-      <div class="sub">Selector colaborativo Blender → Three.js</div>
-    </div>
-
-    <div class="tabs">
-      <button id="tabWeapon" class="tab active">Selector Arma</button>
-      <button id="tabJoints" class="tab">4 Enganches</button>
+      <h1>Cadáver Exquisito</h1>
+      <div class="sub">Selector colaborativo 4×4×4 · Blender → Three.js</div>
     </div>
 
     <div id="weaponControls" class="group">
-      <div class="group">
-        <label for="selStock">Culata (Trasero)</label>
+      <div style="display:none" aria-hidden="true">
         <select id="selStock"></select>
-      </div>
-
-      <div class="group">
-        <label for="selCam">Cámara (Núcleo + Socket_Canon)</label>
         <select id="selCam"></select>
-      </div>
-
-      <div class="group">
-        <label for="selBarrel">Cañón (Delantero)</label>
         <select id="selBarrel"></select>
       </div>
 
+      <button id="btnRandom" class="btn-random" type="button">Combinación Aleatoria (R)</button>
+
       <div class="group">
-        <label for="selJoint">Sistema de Enganche (Animación)</label>
-        <select id="selJoint">
-          <option value="twist">01 — Twist-Lock (Bayoneta 45°)</option>
-          <option value="slide">02 — Slide-Lock (Cola de milano)</option>
-          <option value="pin">03 — Pin-Lock (Doble pasador)</option>
-          <option value="mag">04 — Mag-Lock (Magnético)</option>
-        </select>
+        <label>Set completo</label>
+        <div id="weaponPresets" class="preset-grid"></div>
       </div>
+
+      <button id="btnFullView" class="preset-btn active" type="button" style="text-align:center;">Vista completa del arma (Esc)</button>
+
+      <label style="display:flex; align-items:center; gap:8px; text-transform:none; letter-spacing:0; color:var(--text); font-size:12px; cursor:pointer;">
+        <input id="chkAutoOrbit" type="checkbox" checked />
+        Auto-orbitar parte seleccionada
+      </label>
 
       <div class="group">
         <label for="rngExplode">Vista Explosionada: <span id="lblExplode">0%</span></label>
         <input id="rngExplode" type="range" min="0" max="100" value="0" />
       </div>
 
+      <label style="display:flex; align-items:center; gap:8px; text-transform:none; letter-spacing:0; color:var(--text); font-size:12px; cursor:pointer;">
+        <input id="chkNormalize" type="checkbox" checked />
+        Auto-normalizar eje de disparo y empalmes
+      </label>
+
       <div class="group">
         <label for="selSkin">Skin de Arma (Replicable 64×)</label>
+        <button id="btnToggleGrafiti" type="button" aria-pressed="true">Quitar "THIS WEAPON KILLS ICONS"</button>
         <select id="selSkin">
           <option value="grafiti" selected>Grafiti Spray — THIS WEAPON KILLS ICONS</option>
           <option value="none">Original (PBR Limpio)</option>
@@ -215,16 +452,7 @@
         <input id="rngSkin" type="range" min="0" max="100" value="100" />
       </div>
 
-      <button id="btnRandom">Combinación Aleatoria</button>
       <div class="badge" id="comboInfo">Combinación <strong>#1 / 64</strong></div>
-    </div>
-
-    <div id="jointsInfo" class="badge" style="display:none;">
-      <strong>Comparativa de los 4 sistemas de unión:</strong><br/>
-      1. Twist-Lock (ámbar): Bayoneta circular.<br/>
-      2. Slide-Lock (cian): Raíl cola de milano.<br/>
-      3. Pin-Lock (verde): Placa bulkhead + 2 pernos.<br/>
-      4. Mag-Lock (morado): Placas octogonales + aro emisivo.
     </div>
   </aside>
 
@@ -233,53 +461,252 @@
     import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
     import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
+    const sentryDsn = document.querySelector('meta[name="sentry-dsn"]')?.content?.trim();
+    if (sentryDsn) {
+      import('https://browser.sentry-cdn.com/8.38.0/bundle.tracing.min.js')
+        .then(() => {
+          if (window.Sentry) {
+            window.Sentry.init({ dsn: sentryDsn, sendDefaultPii: false });
+          }
+        })
+        .catch((err) => console.warn('Sentry init skipped:', err));
+    }
+
     const viewport = document.getElementById('viewport');
     const statusEl = document.getElementById('status');
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x0e1117);
+    scene.background = new THREE.Color(0x141923);
 
     const camera = new THREE.PerspectiveCamera(42, viewport.clientWidth / viewport.clientHeight, 0.01, 50);
-    camera.position.set(0.55, 0.25, 0.55);
+    camera.position.set(0.56, 0.21, 0.56);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
     renderer.setSize(viewport.clientWidth, viewport.clientHeight);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFShadowMap;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.15;
+    renderer.toneMapping = THREE.AgXToneMapping;
+    renderer.toneMappingExposure = 1.22;
     viewport.appendChild(renderer.domElement);
+
+    function createStudioProductEnvironment(targetRenderer) {
+      const envScene = new THREE.Scene();
+      const disposables = [];
+      const addPanel = (w, h, pos, lookAt, rgb, rotX = null) => {
+        const geo = new THREE.PlaneGeometry(w, h);
+        const mat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
+        mat.color.setRGB(rgb[0], rgb[1], rgb[2]);
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.position.set(pos[0], pos[1], pos[2]);
+        if (rotX !== null) {
+          mesh.rotation.x = rotX;
+        } else if (lookAt) {
+          mesh.lookAt(lookAt[0], lookAt[1], lookAt[2]);
+        }
+        envScene.add(mesh);
+        disposables.push(geo, mat);
+      };
+
+      const roomGeo = new THREE.BoxGeometry(10, 10, 10);
+      const roomMat = new THREE.MeshBasicMaterial({ color: 0x1e2633, side: THREE.BackSide });
+      envScene.add(new THREE.Mesh(roomGeo, roomMat));
+      disposables.push(roomGeo, roomMat);
+
+      // Softboxes de estudio de producto (HDR RGB > 1.0 para reflejos PBR nítidos)
+      addPanel(5.5, 3.5, [0, 3.2, 0], null, [3.2, 3.3, 3.5], Math.PI / 2);
+      addPanel(3.2, 2.4, [2.8, 1.8, 2.6], [0, 0, 0], [2.8, 2.7, 2.55]);
+      addPanel(3.8, 2.6, [-3.0, 1.0, 2.2], [0, 0, 0], [2.0, 2.2, 2.5]);
+      addPanel(6.0, 1.1, [0, 2.2, -3.2], [0, 0, 0], [3.0, 3.3, 3.8]);
+      addPanel(4.5, 0.9, [3.6, 0.2, -0.4], [0, 0.2, -0.4], [1.4, 1.5, 1.7]);
+      addPanel(4.5, 0.9, [-3.6, 0.2, -0.4], [0, 0.2, -0.4], [1.4, 1.5, 1.7]);
+      addPanel(5.5, 4.5, [0, -2.6, 0], null, [0.65, 0.72, 0.82], -Math.PI / 2);
+
+      const pmrem = new THREE.PMREMGenerator(targetRenderer);
+      pmrem.compileEquirectangularShader();
+      const envRT = pmrem.fromScene(envScene, 0.035);
+      pmrem.dispose();
+      for (const item of disposables) item.dispose();
+      return envRT;
+    }
+
+    const studioEnvRT = createStudioProductEnvironment(renderer);
+    scene.environment = studioEnvRT.texture;
+    scene.environmentIntensity = 1.18;
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
-    controls.target.set(0, 0, -0.12);
+    controls.dampingFactor = 0.08;
+    controls.autoRotate = true;
+    controls.autoRotateSpeed = 1.45;
+    controls.target.set(0, -0.055, -0.14);
 
-    // Iluminación estudio
-    scene.add(new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 1.1));
-    const keyLight = new THREE.DirectionalLight(0xffffff, 2.2);
-    keyLight.position.set(1.5, 2.5, 1.8);
+    let cameraFocusMode = 'full';
+    let camPosTransitionActive = false;
+    let camTargetTransitionActive = false;
+    let camPresetLocked = false;
+    const partFocusData = {
+      full: { center: new THREE.Vector3(0, 0, -0.14), radius: 0.36 },
+      culata: { center: new THREE.Vector3(0, -0.02, 0.08), radius: 0.14 },
+      camara: { center: new THREE.Vector3(0, 0.01, -0.12), radius: 0.16 },
+      canon: { center: new THREE.Vector3(0, 0.01, -0.34), radius: 0.15 },
+    };
+    const _boxTmp = new THREE.Box3();
+    const _centerTmp = new THREE.Vector3();
+    const _sizeTmp = new THREE.Vector3();
+    const _desiredTarget = new THREE.Vector3();
+    const _desiredCamPos = new THREE.Vector3();
+    const _targetDelta = new THREE.Vector3();
+    const CAMERA_VANTAGE_DIRS = {
+      full: new THREE.Vector3(0.56, 0.25, 0.56).normalize(),
+      culata: new THREE.Vector3(0.52, 0.22, 0.58).normalize(),
+      camara: new THREE.Vector3(0.62, 0.24, 0.42).normalize(),
+      canon: new THREE.Vector3(0.58, 0.20, -0.48).normalize(),
+    };
+    controls.addEventListener('start', () => {
+      camPosTransitionActive = false;
+    });
+
+    // Iluminación estudio de producto (4 luces + IBL softbox)
+    scene.add(new THREE.HemisphereLight(0xf8fafc, 0x3b485e, 0.90));
+    const keyLight = new THREE.DirectionalLight(0xfffaf2, 2.35);
+    keyLight.position.set(1.8, 2.5, 1.7);
     keyLight.castShadow = true;
-    keyLight.shadow.mapSize.set(1024, 1024);
+    keyLight.shadow.mapSize.set(2048, 2048);
+    keyLight.shadow.camera.near = 0.2;
+    keyLight.shadow.camera.far = 8;
+    keyLight.shadow.camera.left = -0.9;
+    keyLight.shadow.camera.right = 0.9;
+    keyLight.shadow.camera.top = 0.9;
+    keyLight.shadow.camera.bottom = -0.9;
+    keyLight.shadow.bias = -0.0005;
+    keyLight.shadow.normalBias = 0.012;
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.9);
-    rimLight.position.set(-1.5, 1.0, -1.5);
+    const fillLight = new THREE.DirectionalLight(0xe2f0ff, 1.45);
+    fillLight.position.set(-2.0, 1.1, 1.5);
+    scene.add(fillLight);
+
+    const rimLight = new THREE.DirectionalLight(0xbce3ff, 1.35);
+    rimLight.position.set(-1.0, 1.6, -2.1);
     scene.add(rimLight);
 
-    const grid = new THREE.GridHelper(2.0, 20, 0x334155, 0x1e293b);
-    grid.position.y = -0.22;
+    const underFillLight = new THREE.DirectionalLight(0xcbd5e1, 0.70);
+    underFillLight.position.set(0.3, -1.7, 0.9);
+    scene.add(underFillLight);
+
+    const grid = new THREE.GridHelper(2.2, 22, 0x3b495e, 0x1f2937);
+    grid.position.y = -0.24;
     scene.add(grid);
 
+    const shadowCatcher = new THREE.Mesh(
+      new THREE.CircleGeometry(1.1, 48),
+      new THREE.ShadowMaterial({ opacity: 0.28 })
+    );
+    shadowCatcher.rotation.x = -Math.PI / 2;
+    shadowCatcher.position.y = -0.239;
+    shadowCatcher.receiveShadow = true;
+    scene.add(shadowCatcher);
+
     const weaponGroup = new THREE.Group();
-    const jointsGroup = new THREE.Group();
-    jointsGroup.visible = false;
     scene.add(weaponGroup);
-    scene.add(jointsGroup);
 
     const loader = new GLTFLoader();
     const texLoader = new THREE.TextureLoader();
     const cache = new Map();
+    const partMetaCache = new Map();
+    const ASSET_VERSION = '20261210_v7';
+    const JOINT_OVERLAP = 0.002; // 2 mm de solape de seguridad para biseles/bordes curvos
+    const _vTmp = new THREE.Vector3();
+
+    function analyzePartGeometry(sceneRoot) {
+      sceneRoot.updateMatrixWorld(true);
+      let minZ = Infinity;
+      let maxZ = -Infinity;
+      const meshes = [];
+      sceneRoot.traverse((obj) => {
+        if (obj.isMesh && obj.geometry?.attributes?.position) {
+          meshes.push(obj);
+          const pos = obj.geometry.attributes.position;
+          const m = obj.matrixWorld;
+          for (let i = 0; i < pos.count; i++) {
+            _vTmp.fromBufferAttribute(pos, i).applyMatrix4(m);
+            if (_vTmp.z < minZ) minZ = _vTmp.z;
+            if (_vTmp.z > maxZ) maxZ = _vTmp.z;
+          }
+        }
+      });
+
+      const sliceStats = (zLo, zHi) => {
+        let minX = Infinity, maxX = -Infinity;
+        let minY = Infinity, maxY = -Infinity;
+        let count = 0;
+        for (const obj of meshes) {
+          const pos = obj.geometry.attributes.position;
+          const m = obj.matrixWorld;
+          for (let i = 0; i < pos.count; i++) {
+            _vTmp.fromBufferAttribute(pos, i).applyMatrix4(m);
+            if (_vTmp.z >= zLo && _vTmp.z <= zHi) {
+              if (_vTmp.x < minX) minX = _vTmp.x;
+              if (_vTmp.x > maxX) maxX = _vTmp.x;
+              if (_vTmp.y < minY) minY = _vTmp.y;
+              if (_vTmp.y > maxY) maxY = _vTmp.y;
+              count++;
+            }
+          }
+        }
+        return { minX, maxX, minY, maxY, count };
+      };
+
+      const computeEnd = (zExtreme, isFront) => {
+        let sl = isFront
+          ? sliceStats(zExtreme, zExtreme + 0.005)
+          : sliceStats(zExtreme - 0.005, zExtreme);
+        if (sl.count < 12) {
+          sl = isFront
+            ? sliceStats(zExtreme, zExtreme + 0.015)
+            : sliceStats(zExtreme - 0.015, zExtreme);
+        }
+        if (sl.count === 0) {
+          return { x: 0, y: 0, z: zExtreme, minY: 0, maxY: 0 };
+        }
+        return {
+          x: (sl.minX + sl.maxX) * 0.5,
+          y: (sl.minY + sl.maxY) * 0.5,
+          z: zExtreme,
+          minY: sl.minY,
+          maxY: sl.maxY,
+        };
+      };
+
+      const frontEnd = Number.isFinite(minZ) ? computeEnd(minZ, true) : { x: 0, y: 0, z: 0, minY: 0, maxY: 0 };
+      const rearEnd = Number.isFinite(maxZ) ? computeEnd(maxZ, false) : { x: 0, y: 0, z: 0, minY: 0, maxY: 0 };
+      const rearSpanY = rearEnd.maxY - rearEnd.minY;
+      const rearJointFallbackY = rearSpanY > 0.11 ? (rearEnd.maxY - 0.045) : rearEnd.y;
+      const sock = sceneRoot.getObjectByName('Socket_Canon');
+      const socketCanon = sock ? sock.getWorldPosition(new THREE.Vector3()) : null;
+
+      return {
+        frontEnd,
+        rearEnd,
+        rearJointFallbackY,
+        length: Number.isFinite(minZ) && Number.isFinite(maxZ) ? (maxZ - minZ) : 0.26,
+        socketCanon,
+      };
+    }
+
+    function resolveCamaraSockets(camCode, camMeta) {
+      const ownStock = partMetaCache.get(`${camCode}_Culata`);
+      const ownBarrel = partMetaCache.get(`${camCode}_Canon`);
+      return {
+        rearXY: ownStock
+          ? { x: ownStock.frontEnd.x, y: ownStock.frontEnd.y }
+          : { x: camMeta.rearEnd.x, y: camMeta.rearJointFallbackY },
+        frontXY: ownBarrel
+          ? { x: ownBarrel.rearEnd.x, y: ownBarrel.rearEnd.y }
+          : { x: camMeta.frontEnd.x, y: camMeta.frontEnd.y },
+      };
+    }
 
     const skinTex = texLoader.load('./assets/textures/skin_grafiti_icons.png');
     skinTex.colorSpace = THREE.SRGBColorSpace;
@@ -368,18 +795,25 @@
       if (cache.has(name)) {
         sceneClone = cache.get(name).clone(true);
       } else {
-        const gltf = await loader.loadAsync(`./assets/glb/${name}.glb`);
+        const gltf = await loader.loadAsync(`./assets/glb/${name}.glb?v=${ASSET_VERSION}`);
         cache.set(name, gltf.scene);
+        partMetaCache.set(name, analyzePartGeometry(gltf.scene));
         sceneClone = gltf.scene.clone(true);
       }
       sceneClone.traverse((obj) => {
         if (obj.isMesh) {
           obj.castShadow = true;
           obj.receiveShadow = true;
-          if (animShiftUniform && obj.material) {
+          if (obj.material) {
+            const prepMat = (m) => {
+              const c = animShiftUniform ? m.clone() : m;
+              c.envMapIntensity = Math.max(c.envMapIntensity ?? 1.0, 1.0);
+              if (animShiftUniform) patchMaterialWithSkin(c, animShiftUniform);
+              return c;
+            };
             obj.material = Array.isArray(obj.material)
-              ? obj.material.map((m) => { const c = m.clone(); patchMaterialWithSkin(c, animShiftUniform); return c; })
-              : (() => { const c = obj.material.clone(); patchMaterialWithSkin(c, animShiftUniform); return c; })();
+              ? obj.material.map(prepMat)
+              : prepMat(obj.material);
           }
         }
       });
@@ -397,7 +831,14 @@
     };
     const CODES = Object.keys(INFO_FILES);
     const PART_SELECTS = ['selStock', 'selCam', 'selBarrel'];
+    const PART_SECTIONS = [
+      { key: 'culata', selectId: 'selStock', glbSuffix: 'Culata' },
+      { key: 'camara', selectId: 'selCam', glbSuffix: 'Camara' },
+      { key: 'canon', selectId: 'selBarrel', glbSuffix: 'Canon' },
+    ];
     const infoCache = new Map();
+    const infoData = new Map();
+    let focusedSectionIdx = 0;
 
     // Normaliza "Cámara"/"Camara"/"Cañón"/"Canon" -> camara / canon / culata
     const partKey = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
@@ -432,12 +873,16 @@
 
     async function loadInfo(code) {
       if (infoCache.has(code)) return infoCache.get(code);
-      const p = fetch(`./assets/info/${INFO_FILES[code]}`)
+      const p = fetch(`./assets/info/${INFO_FILES[code]}?v=${ASSET_VERSION}`)
         .then((r) => (r.ok ? r.text() : Promise.reject(new Error(r.status))))
         .then(parseWeaponMd)
         .catch((err) => {
           console.warn(`No se pudo cargar info de ${code}:`, err);
           return { title: '', author: '', parts: {} };
+        })
+        .then((info) => {
+          infoData.set(code, info);
+          return info;
         });
       infoCache.set(code, p);
       return p;
@@ -446,83 +891,353 @@
     const weaponLabel = (code, info) =>
       [info.author, info.title].filter(Boolean).join(' — ') || code;
 
-    // Rellena los 3 selectores: primero con los códigos (para que funcionen al instante)
-    // y después con "Autor — Nombre del arma" leído de cada .md.
+    const shortCodeLabel = (code) => {
+      const info = infoData.get(code);
+      return info && info.author ? `${code} · ${info.author}` : code;
+    };
+
+    function getDesiredTarget(mode, out) {
+      const data = partFocusData[mode] || partFocusData.full;
+      out.copy(data.center);
+      const explode = parseFloat(document.getElementById('rngExplode').value) / 100.0;
+      if (mode === 'culata') out.z += explode * 0.14;
+      else if (mode === 'canon') out.z -= explode * 0.14;
+      out.y -= (mode === 'full') ? 0.045 : 0.032;
+      return out;
+    }
+
+    function getDesiredCamPos(mode, target, out) {
+      const data = partFocusData[mode] || partFocusData.full;
+      const dist = (mode === 'full')
+        ? Math.max(0.74, data.radius * 2.15)
+        : Math.max(0.38, Math.min(0.66, data.radius * 2.55));
+      const dir = CAMERA_VANTAGE_DIRS[mode] || CAMERA_VANTAGE_DIRS.full;
+      return out.copy(target).addScaledVector(dir, dist);
+    }
+
+    function focusCameraOn(mode, flyCamera = true) {
+      cameraFocusMode = partFocusData[mode] ? mode : 'full';
+      PART_SECTIONS.forEach((sec) => {
+        const col = document.querySelector(`.mk-col[data-part="${sec.key}"]`);
+        if (col) col.classList.toggle('is-focused', sec.key === cameraFocusMode);
+      });
+      const fullBtn = document.getElementById('btnFullView');
+      if (fullBtn) fullBtn.classList.toggle('active', cameraFocusMode === 'full');
+      if (camPresetLocked) return;
+      camTargetTransitionActive = true;
+      if (flyCamera) camPosTransitionActive = true;
+    }
+
+    function computePartFocusData() {
+      if (!currentStock || !currentCam || !currentBarrel) return;
+      currentCam.position.copy(camBase);
+      currentStock.position.copy(stockBase);
+      currentBarrel.position.copy(barrelBase);
+      currentStock.rotation.set(0, 0, 0);
+      currentBarrel.rotation.set(0, 0, 0);
+      weaponGroup.updateMatrixWorld(true);
+
+      const measure = (obj, key) => {
+        _boxTmp.setFromObject(obj);
+        if (_boxTmp.isEmpty()) return;
+        _boxTmp.getCenter(_centerTmp);
+        _boxTmp.getSize(_sizeTmp);
+        partFocusData[key].center.copy(_centerTmp);
+        partFocusData[key].radius = Math.max(0.08, _sizeTmp.length() * 0.5);
+      };
+      measure(currentStock, 'culata');
+      measure(currentCam, 'camara');
+      measure(currentBarrel, 'canon');
+      measure(weaponGroup, 'full');
+    }
+
+    function updateCameraOrbit(dt) {
+      if (camPresetLocked) return;
+      getDesiredTarget(cameraFocusMode, _desiredTarget);
+      const alpha = 1 - Math.exp(-dt * 6.5);
+      const distSq = controls.target.distanceToSquared(_desiredTarget);
+      if (camTargetTransitionActive || distSq > 1e-7) {
+        _targetDelta.copy(_desiredTarget).sub(controls.target).multiplyScalar(alpha);
+        controls.target.add(_targetDelta);
+        if (!camPosTransitionActive) {
+          camera.position.add(_targetDelta);
+        }
+        if (controls.target.distanceToSquared(_desiredTarget) <= 1e-6) {
+          controls.target.copy(_desiredTarget);
+          camTargetTransitionActive = false;
+        }
+      }
+      if (camPosTransitionActive) {
+        getDesiredCamPos(cameraFocusMode, _desiredTarget, _desiredCamPos);
+        camera.position.lerp(_desiredCamPos, alpha);
+        if (camera.position.distanceToSquared(_desiredCamPos) <= 1e-5) {
+          camPosTransitionActive = false;
+        }
+      }
+      window.__cameraFocus = {
+        mode: cameraFocusMode,
+        target: controls.target.toArray(),
+        camPos: camera.position.toArray(),
+        autoRotate: controls.autoRotate,
+      };
+    }
+
+    function setFocusedSection(idx, flyCamera = true) {
+      const n = PART_SECTIONS.length;
+      focusedSectionIdx = ((idx % n) + n) % n;
+      focusCameraOn(PART_SECTIONS[focusedSectionIdx].key, flyCamera);
+    }
+
+    function animateColumn(partKey, dir) {
+      if (!dir) return;
+      const body = document.querySelector(`.mk-col[data-part="${partKey}"] .mk-card-body`);
+      if (!body) return;
+      body.classList.remove('anim-next', 'anim-prev');
+      void body.offsetWidth;
+      body.classList.add(dir > 0 ? 'anim-next' : 'anim-prev');
+    }
+
+    function syncCarouselUI() {
+      const n = CODES.length;
+      const currentCodes = {};
+      PART_SECTIONS.forEach((sec) => {
+        const sel = document.getElementById(sec.selectId);
+        const code = sel.value || CODES[0];
+        currentCodes[sec.key] = code;
+        const idx = Math.max(0, CODES.indexOf(code));
+        const prevCode = CODES[(idx - 1 + n) % n];
+        const nextCode = CODES[(idx + 1) % n];
+        const col = document.querySelector(`.mk-col[data-part="${sec.key}"]`);
+        if (!col) return;
+
+        const weapon = infoData.get(code) || { title: '', author: '', parts: {} };
+        const partInfo = weapon.parts[sec.key];
+
+        col.querySelector('.mk-code').textContent = code;
+        col.querySelector('.mk-author').textContent = weapon.author ? ` · ${weapon.author}` : '';
+        col.querySelector('.mk-counter').textContent = `${idx + 1}/${n}`;
+        const partNameEl = col.querySelector('.mk-part-name');
+        partNameEl.textContent = partInfo ? partInfo.name : `${code}_${sec.glbSuffix}`;
+        partNameEl.title = partInfo ? partInfo.name : '';
+        const weaponNameEl = col.querySelector('.mk-weapon-name');
+        weaponNameEl.textContent = weapon.title || code;
+        weaponNameEl.title = weapon.title || '';
+        col.querySelector('.mk-desc').textContent = partInfo ? partInfo.desc : 'Cargando ficha...';
+
+        col.querySelector('.mk-up .mk-peek').textContent = shortCodeLabel(prevCode);
+        col.querySelector('.mk-down .mk-peek').textContent = shortCodeLabel(nextCode);
+
+        col.querySelectorAll('.mk-pip').forEach((pip) => {
+          pip.classList.toggle('active', pip.dataset.code === code);
+        });
+      });
+
+      const allSame = currentCodes.culata === currentCodes.camara && currentCodes.camara === currentCodes.canon;
+      document.querySelectorAll('#weaponPresets .preset-btn').forEach((btn) => {
+        btn.classList.toggle('active', allSame && btn.dataset.code === currentCodes.culata);
+      });
+    }
+
+    function buildCarouselControls() {
+      PART_SECTIONS.forEach((sec) => {
+        const pips = document.querySelector(`.mk-col[data-part="${sec.key}"] .mk-pips`);
+        if (pips) {
+          pips.innerHTML = CODES.map((code) => (
+            `<button type="button" class="mk-pip" data-code="${code}" title="${code}" aria-label="Seleccionar ${code} en ${sec.key}"></button>`
+          )).join('');
+        }
+      });
+      const presets = document.getElementById('weaponPresets');
+      if (presets) {
+        presets.innerHTML = CODES.map((code) => (
+          `<button type="button" class="preset-btn" data-code="${code}">${code}</button>`
+        )).join('');
+      }
+    }
+    buildCarouselControls();
+
+    // Rellena los selectores ocultos, presets y tarjetas desde los .md.
     function populatePartSelects() {
       for (const id of PART_SELECTS) {
         const sel = document.getElementById(id);
         sel.innerHTML = CODES.map((c) => `<option value="${c}">${c}</option>`).join('');
       }
+      syncCarouselUI();
       return Promise.all(CODES.map(async (code) => {
-        const label = weaponLabel(code, await loadInfo(code));
+        const info = await loadInfo(code);
+        const label = weaponLabel(code, info);
         for (const id of PART_SELECTS) {
           document.querySelector(`#${id} option[value="${code}"]`).textContent = label;
         }
-      }));
+        const presetBtn = document.querySelector(`#weaponPresets .preset-btn[data-code="${code}"]`);
+        if (presetBtn) {
+          presetBtn.textContent = shortCodeLabel(code);
+          presetBtn.title = label;
+        }
+      })).then(() => {
+        syncCarouselUI();
+      });
     }
     populatePartSelects();
 
-    async function updatePartsPanel(s, c, b) {
-      const sel = { culata: s, camara: c, canon: b };
-      await Promise.all(Object.entries(sel).map(async ([part, code]) => {
-        const weapon = await loadInfo(code);
-        const info = weapon.parts[part];
-        const col = document.querySelector(`.part-col[data-part="${part}"]`);
-        col.querySelector('.part-owner').textContent = `· ${code} ${weapon.author}`.trimEnd();
-        col.querySelector('.part-name').textContent = info ? info.name : `${code}_${part}`;
-        col.querySelector('.part-name').title = info ? info.name : '';
-        col.querySelector('.part-desc').textContent = info ? info.desc : 'Sin descripción todavía.';
-      }));
+    function stepPart(partKey, delta) {
+      const secIdx = PART_SECTIONS.findIndex((s) => s.key === partKey);
+      if (secIdx < 0) return;
+      const switchingPart = cameraFocusMode !== partKey;
+      setFocusedSection(secIdx, switchingPart);
+      const sec = PART_SECTIONS[secIdx];
+      const sel = document.getElementById(sec.selectId);
+      const n = CODES.length;
+      const curIdx = Math.max(0, CODES.indexOf(sel.value));
+      const nextCode = CODES[(curIdx + delta + n) % n];
+      sel.value = nextCode;
+      animateColumn(partKey, delta >= 0 ? 1 : -1);
+      rebuildWeapon();
+    }
+
+    function setPartCode(partKey, code, animDir = 0) {
+      const secIdx = PART_SECTIONS.findIndex((s) => s.key === partKey);
+      if (secIdx < 0 || !CODES.includes(code)) return;
+      const switchingPart = cameraFocusMode !== partKey;
+      setFocusedSection(secIdx, switchingPart);
+      const sec = PART_SECTIONS[secIdx];
+      const sel = document.getElementById(sec.selectId);
+      if (sel.value === code) return;
+      sel.value = code;
+      animateColumn(partKey, animDir);
+      rebuildWeapon();
     }
 
     let currentStock = null;
     let currentCam = null;
     let currentBarrel = null;
-    let socketZ = -0.26; // En Three.js (+Y de Blender pasa a -Z)
+    const stockBase = new THREE.Vector3();
+    const camBase = new THREE.Vector3();
+    const barrelBase = new THREE.Vector3();
+    let rawSocketZ = -0.26; // En Three.js (+Y de Blender pasa a -Z)
     let animT = 1.0;
+    let skipInitialAnim = false;
+    let buildSeq = 0;
     const stockShiftUniform = { value: new THREE.Vector3() };
     const camShiftUniform = { value: new THREE.Vector3() };
     const barrelShiftUniform = { value: new THREE.Vector3() };
+    window.__viewerReady = false;
 
     async function rebuildWeapon() {
+      const seq = ++buildSeq;
       const s = document.getElementById('selStock').value;
       const c = document.getElementById('selCam').value;
       const b = document.getElementById('selBarrel').value;
+      const normalize = document.getElementById('chkNormalize').checked;
 
+      window.__viewerReady = false;
+      syncCarouselUI();
       statusEl.textContent = `Cargando ${s} + ${c} + ${b}...`;
-      updatePartsPanel(s, c, b);
-      weaponGroup.clear();
 
-      const [stock, cam, barrel] = await Promise.all([
-        loadGLB(`${s}_Culata`, stockShiftUniform),
-        loadGLB(`${c}_Camara`, camShiftUniform),
-        loadGLB(`${b}_Canon`, barrelShiftUniform),
-      ]);
+      const selectedCodes = { culata: s, camara: c, canon: b };
+      PART_SECTIONS.forEach((sec) => {
+        const card = document.querySelector(`.mk-col[data-part="${sec.key}"] .mk-card`);
+        if (card) {
+          const assetName = `${selectedCodes[sec.key]}_${sec.glbSuffix}`;
+          card.classList.toggle('is-loading', !cache.has(assetName));
+        }
+      });
 
-      // Localizar el nodo Empty Socket_Canon dentro de la cámara
-      const socket = cam.getObjectByName('Socket_Canon');
-      socketZ = socket ? socket.position.z : -0.26;
+      Promise.all([loadInfo(s), loadInfo(c), loadInfo(b)]).then(() => {
+        if (seq === buildSeq) syncCarouselUI();
+      });
 
-      currentStock = stock;
-      currentCam = cam;
-      currentBarrel = barrel;
-      weaponGroup.add(stock, cam, barrel);
+      try {
+        const [stock, cam, barrel] = await Promise.all([
+          loadGLB(`${s}_Culata`, stockShiftUniform),
+          loadGLB(`${c}_Camara`, camShiftUniform),
+          loadGLB(`${b}_Canon`, barrelShiftUniform),
+        ]);
+        if (seq !== buildSeq) return;
 
-      animT = 0.0;
-      const idx = (parseInt(s[2]) - 1) * 16 + (parseInt(c[2]) - 1) * 4 + parseInt(b[2]);
-      document.getElementById('comboInfo').innerHTML =
-        `Combinación <strong>#${idx} / 64</strong><br/>Socket_Canon Z: <strong>${(-socketZ * 100).toFixed(1)} cm</strong>`;
-      statusEl.textContent = `Listo — ${s}_Culata + ${c}_Camara + ${b}_Canon`;
-    }
+        weaponGroup.clear();
 
-    async function loadJointsShowcase() {
-      jointsGroup.clear();
-      const files = ['joint_01_twist', 'joint_02_slide', 'joint_03_pin', 'joint_04_mag'];
-      const xs = [-0.24, -0.08, 0.08, 0.24];
-      for (let i = 0; i < files.length; i++) {
-        const g = await loadGLB(files[i]);
-        g.position.set(xs[i], 0, 0);
-        jointsGroup.add(g);
+        const stockMeta = partMetaCache.get(`${s}_Culata`);
+        const camMeta = partMetaCache.get(`${c}_Camara`);
+        const barrelMeta = partMetaCache.get(`${b}_Canon`);
+        rawSocketZ = camMeta.socketCanon ? camMeta.socketCanon.z : -0.26;
+
+        const stockPivot = new THREE.Group();
+        const camPivot = new THREE.Group();
+        const barrelPivot = new THREE.Group();
+        stockPivot.add(stock);
+        camPivot.add(cam);
+        barrelPivot.add(barrel);
+
+        if (normalize) {
+          const sockets = resolveCamaraSockets(c, camMeta);
+          cam.position.set(-sockets.frontXY.x, -sockets.frontXY.y, -camMeta.rearEnd.z);
+          camBase.set(0, 0, 0);
+
+          stock.position.set(-stockMeta.frontEnd.x, -stockMeta.frontEnd.y, -stockMeta.frontEnd.z);
+          stockBase.set(
+            sockets.rearXY.x - sockets.frontXY.x,
+            sockets.rearXY.y - sockets.frontXY.y,
+            -JOINT_OVERLAP
+          );
+
+          barrel.position.set(-barrelMeta.rearEnd.x, -barrelMeta.rearEnd.y, -barrelMeta.rearEnd.z);
+          barrelBase.set(0, 0, -camMeta.length + JOINT_OVERLAP);
+        } else {
+          cam.position.set(0, 0, 0);
+          stock.position.set(0, 0, 0);
+          barrel.position.set(0, 0, 0);
+          camBase.set(0, 0, 0);
+          stockBase.set(0, 0, 0);
+          barrelBase.set(0, 0, rawSocketZ);
+        }
+
+        currentStock = stockPivot;
+        currentCam = camPivot;
+        currentBarrel = barrelPivot;
+        weaponGroup.add(stockPivot, camPivot, barrelPivot);
+
+        computePartFocusData();
+        camTargetTransitionActive = !camPresetLocked;
+
+        animT = skipInitialAnim ? 1.0 : 0.0;
+        skipInitialAnim = false;
+        updateTransforms(0);
+
+        const n = CODES.length;
+        const idx = CODES.indexOf(s) * n * n + CODES.indexOf(c) * n + CODES.indexOf(b) + 1;
+        const total = n * n * n;
+        document.getElementById('comboInfo').innerHTML = normalize
+          ? `Combinación <strong>#${idx} / ${total}</strong><br/>Cámara útil: <strong>${(camMeta.length * 100).toFixed(1)} cm</strong> · Eje y empalmes normalizados`
+          : `Combinación <strong>#${idx} / ${total}</strong><br/>Socket_Canon Z: <strong>${(-rawSocketZ * 100).toFixed(1)} cm</strong> · Sin normalizar`;
+        statusEl.textContent = `Listo — ${s}_Culata + ${c}_Camara + ${b}_Canon`;
+
+        window.__viewerDebug = {
+          s, c, b,
+          normalized: normalize,
+          stockBase: stockBase.toArray(),
+          camBase: camBase.toArray(),
+          barrelBase: barrelBase.toArray(),
+          partMeta: { stockMeta, camMeta, barrelMeta },
+          partFocus: {
+            full: { center: partFocusData.full.center.toArray(), radius: partFocusData.full.radius },
+            culata: { center: partFocusData.culata.center.toArray(), radius: partFocusData.culata.radius },
+            camara: { center: partFocusData.camara.center.toArray(), radius: partFocusData.camara.radius },
+            canon: { center: partFocusData.canon.center.toArray(), radius: partFocusData.canon.radius },
+          },
+        };
+        requestAnimationFrame(() => { window.__viewerReady = true; });
+      } catch (err) {
+        if (seq === buildSeq) {
+          statusEl.textContent = `Error cargando ${s}/${c}/${b}: ${err.message}`;
+        }
+        console.error(err);
+      } finally {
+        if (seq === buildSeq) {
+          document.querySelectorAll('#mkSelector .mk-card.is-loading').forEach((card) => {
+            card.classList.remove('is-loading');
+          });
+        }
       }
     }
 
@@ -531,81 +1246,145 @@
       animT = Math.min(1.0, animT + dt * 3.2);
       const ease = 1 - Math.pow(1 - animT, 3);
       const explode = parseFloat(document.getElementById('rngExplode').value) / 100.0;
-      const jointType = document.getElementById('selJoint').value;
 
       const offset = explode * 0.14 + (1 - ease) * 0.08;
-      currentStock.position.set(0, 0, offset);
-      currentBarrel.position.set(0, 0, socketZ - offset);
-
-      // Animación específica según el sistema de enganche
+      currentCam.position.copy(camBase);
+      currentStock.position.set(stockBase.x, stockBase.y, stockBase.z + offset);
+      currentBarrel.position.set(barrelBase.x, barrelBase.y, barrelBase.z - offset);
       currentStock.rotation.set(0, 0, 0);
       currentBarrel.rotation.set(0, 0, 0);
-      if (jointType === 'twist') {
-        const rot = (1 - ease) * (Math.PI / 4);
-        currentStock.rotation.z = rot;
-        currentBarrel.rotation.z = -rot;
-      } else if (jointType === 'slide') {
-        currentStock.position.y = (1 - ease) * 0.05;
-      } else if (jointType === 'mag') {
-        const bounce = Math.sin(animT * Math.PI) * 0.012 * (1 - animT);
-        currentStock.position.z += bounce;
-        currentBarrel.position.z -= bounce;
-      }
 
-      stockShiftUniform.value.copy(currentStock.position);
-      camShiftUniform.value.copy(currentCam.position);
-      barrelShiftUniform.value.set(
-        currentBarrel.position.x,
-        currentBarrel.position.y,
-        currentBarrel.position.z - socketZ
-      );
+      stockShiftUniform.value.copy(currentStock.position).sub(stockBase);
+      camShiftUniform.value.copy(currentCam.position).sub(camBase);
+      barrelShiftUniform.value.copy(currentBarrel.position).sub(barrelBase);
     }
 
     // Eventos UI
-    ['selStock', 'selCam', 'selBarrel', 'selJoint'].forEach((id) => {
+    ['selStock', 'selCam', 'selBarrel', 'chkNormalize'].forEach((id) => {
       document.getElementById(id).addEventListener('change', rebuildWeapon);
     });
-    function syncSkinUI() {
-      const mode = document.getElementById('selSkin').value;
-      const pct = parseFloat(document.getElementById('rngSkin').value);
-      document.getElementById('lblSkin').textContent = `${Math.round(pct)}%`;
-      skinGlobals.uSkinStrength.value = (mode === 'grafiti') ? (pct / 100.0) : 0.0;
-    }
-    document.getElementById('selSkin').addEventListener('change', syncSkinUI);
-    document.getElementById('rngSkin').addEventListener('input', syncSkinUI);
-    document.getElementById('rngExplode').addEventListener('input', (e) => {
-      document.getElementById('lblExplode').textContent = `${e.target.value}%`;
-    });
-    document.getElementById('btnRandom').addEventListener('click', () => {
+
+    function randomizeWeapon() {
       const pick = () => CODES[Math.floor(Math.random() * CODES.length)];
-      document.getElementById('selStock').value = pick();
-      document.getElementById('selCam').value = pick();
-      document.getElementById('selBarrel').value = pick();
+      PART_SECTIONS.forEach((sec) => {
+        document.getElementById(sec.selectId).value = pick();
+        animateColumn(sec.key, 1);
+      });
+      focusCameraOn('full', true);
+      rebuildWeapon();
+    }
+
+    document.querySelectorAll('#mkSelector .mk-col').forEach((col, secIdx) => {
+      const partKey = col.dataset.part;
+      col.querySelectorAll('.mk-arrow').forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          stepPart(partKey, parseInt(btn.dataset.dir, 10) || 1);
+        });
+      });
+      col.querySelector('.mk-card').addEventListener('click', (e) => {
+        if (e.target.closest('.mk-pip')) return;
+        setFocusedSection(secIdx, true);
+      });
+      col.querySelector('.mk-pips').addEventListener('click', (e) => {
+        const pip = e.target.closest('.mk-pip');
+        if (!pip) return;
+        e.stopPropagation();
+        const curCode = document.getElementById(PART_SECTIONS[secIdx].selectId).value;
+        const dir = CODES.indexOf(pip.dataset.code) >= CODES.indexOf(curCode) ? 1 : -1;
+        setPartCode(partKey, pip.dataset.code, dir);
+      });
+      let lastWheelAt = 0;
+      col.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const now = performance.now();
+        if (now - lastWheelAt < 140) return;
+        lastWheelAt = now;
+        stepPart(partKey, e.deltaY > 0 ? 1 : -1);
+      }, { passive: false });
+    });
+
+    document.getElementById('weaponPresets').addEventListener('click', (e) => {
+      const btn = e.target.closest('.preset-btn');
+      if (!btn) return;
+      const code = btn.dataset.code;
+      if (!CODES.includes(code)) return;
+      PART_SECTIONS.forEach((sec) => {
+        document.getElementById(sec.selectId).value = code;
+        animateColumn(sec.key, 1);
+      });
+      focusCameraOn('full', true);
       rebuildWeapon();
     });
 
-    document.getElementById('tabWeapon').addEventListener('click', () => {
-      document.getElementById('tabWeapon').classList.add('active');
-      document.getElementById('tabJoints').classList.remove('active');
-      document.getElementById('weaponControls').style.display = 'flex';
-      document.getElementById('jointsInfo').style.display = 'none';
-      document.getElementById('partsPanel').style.display = '';
-      weaponGroup.visible = true;
-      jointsGroup.visible = false;
-      controls.target.set(0, 0, -0.12);
+    document.getElementById('btnFullView').addEventListener('click', () => {
+      focusCameraOn('full', true);
     });
 
-    document.getElementById('tabJoints').addEventListener('click', () => {
-      document.getElementById('tabJoints').classList.add('active');
-      document.getElementById('tabWeapon').classList.remove('active');
-      document.getElementById('weaponControls').style.display = 'none';
-      document.getElementById('jointsInfo').style.display = 'block';
-      document.getElementById('partsPanel').style.display = 'none';
-      weaponGroup.visible = false;
-      jointsGroup.visible = true;
-      controls.target.set(0, 0, 0);
-      camera.position.set(0.0, 0.22, 0.45);
+    document.getElementById('chkAutoOrbit').addEventListener('change', (e) => {
+      controls.autoRotate = e.target.checked;
     });
+
+    window.addEventListener('keydown', (e) => {
+      const tag = document.activeElement?.tagName;
+      if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        const nextIdx = (cameraFocusMode === 'full') ? 0 : (focusedSectionIdx - 1);
+        setFocusedSection(nextIdx, true);
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        const nextIdx = (cameraFocusMode === 'full') ? 0 : (focusedSectionIdx + 1);
+        setFocusedSection(nextIdx, true);
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        stepPart(PART_SECTIONS[focusedSectionIdx].key, -1);
+      } else if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        stepPart(PART_SECTIONS[focusedSectionIdx].key, 1);
+      } else if (e.key === 'Escape' || e.key === '0') {
+        e.preventDefault();
+        focusCameraOn('full', true);
+      } else if (e.key === 'r' || e.key === 'R') {
+        e.preventDefault();
+        randomizeWeapon();
+      }
+    });
+    function syncSkinUI() {
+      const sel = document.getElementById('selSkin');
+      const rng = document.getElementById('rngSkin');
+      const btn = document.getElementById('btnToggleGrafiti');
+      const mode = sel.value;
+      const pct = parseFloat(rng.value);
+      const active = mode === 'grafiti' && pct > 0;
+      document.getElementById('lblSkin').textContent = `${Math.round(pct)}%`;
+      skinGlobals.uSkinStrength.value = (mode === 'grafiti') ? (pct / 100.0) : 0.0;
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+      btn.textContent = active
+        ? 'Quitar "THIS WEAPON KILLS ICONS"'
+        : 'Poner "THIS WEAPON KILLS ICONS"';
+      btn.style.opacity = active ? '1' : '0.72';
+    }
+    document.getElementById('btnToggleGrafiti').addEventListener('click', () => {
+      const sel = document.getElementById('selSkin');
+      const rng = document.getElementById('rngSkin');
+      const isActive = sel.value === 'grafiti' && parseFloat(rng.value) > 0;
+      if (isActive) {
+        sel.value = 'none';
+      } else {
+        sel.value = 'grafiti';
+        if (parseFloat(rng.value) <= 0) rng.value = '100';
+      }
+      syncSkinUI();
+    });
+    document.getElementById('selSkin').addEventListener('change', syncSkinUI);
+    document.getElementById('rngSkin').addEventListener('input', syncSkinUI);
+    syncSkinUI();
+    document.getElementById('rngExplode').addEventListener('input', (e) => {
+      document.getElementById('lblExplode').textContent = `${e.target.value}%`;
+    });
+    document.getElementById('btnRandom').addEventListener('click', randomizeWeapon);
 
     window.addEventListener('resize', () => {
       camera.aspect = viewport.clientWidth / viewport.clientHeight;
@@ -613,16 +1392,53 @@
       renderer.setSize(viewport.clientWidth, viewport.clientHeight);
     });
 
+    // Parámetros URL opcionales para compartir combinaciones o inspección rápida
+    const qp = new URLSearchParams(window.location.search);
+    if (CODES.includes(qp.get('s'))) document.getElementById('selStock').value = qp.get('s');
+    if (CODES.includes(qp.get('c'))) document.getElementById('selCam').value = qp.get('c');
+    if (CODES.includes(qp.get('b'))) document.getElementById('selBarrel').value = qp.get('b');
+    if (qp.get('skin') === 'none' || qp.get('skin') === 'grafiti') {
+      document.getElementById('selSkin').value = qp.get('skin');
+      syncSkinUI();
+    }
+    if (qp.has('explode')) {
+      const ev = Math.max(0, Math.min(100, parseInt(qp.get('explode'), 10) || 0));
+      document.getElementById('rngExplode').value = String(ev);
+      document.getElementById('lblExplode').textContent = `${ev}%`;
+    }
+    if (qp.get('norm') === '0' || qp.get('norm') === '1') {
+      document.getElementById('chkNormalize').checked = qp.get('norm') === '1';
+    }
+    if (qp.get('cam') === 'side') {
+      camPresetLocked = true;
+      controls.autoRotate = false;
+      document.getElementById('chkAutoOrbit').checked = false;
+      camera.position.set(0.88, 0.06, -0.14);
+      controls.target.set(0, 0, -0.14);
+    } else if (qp.get('cam') === 'front34') {
+      camPresetLocked = true;
+      controls.autoRotate = false;
+      document.getElementById('chkAutoOrbit').checked = false;
+      camera.position.set(0.58, 0.22, -0.58);
+    } else if (qp.get('cam') === 'back34') {
+      camPresetLocked = true;
+      controls.autoRotate = false;
+      document.getElementById('chkAutoOrbit').checked = false;
+      camera.position.set(-0.62, 0.22, 0.52);
+    }
+    if (qp.get('noanim') === '1') skipInitialAnim = true;
+
     let last = performance.now();
     renderer.setAnimationLoop((now) => {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       updateTransforms(dt);
+      updateCameraOrbit(dt);
       controls.update();
       renderer.render(scene, camera);
     });
 
-    Promise.all([rebuildWeapon(), loadJointsShowcase()]).catch((err) => {
+    rebuildWeapon().catch((err) => {
       statusEl.textContent = `Error cargando GLB: ${err.message}`;
       console.error(err);
     });
