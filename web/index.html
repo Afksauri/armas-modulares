@@ -850,7 +850,7 @@
       </label>
 
       <div class="group">
-        <label for="selSkin">Skin de Arma (Replicable 64×)</label>
+        <label for="selSkin">Sticker The Iconoclast (A01 · Fran)</label>
         <button id="btnToggleGrafiti" type="button" aria-pressed="true">Quitar "THIS WEAPON KILLS ICONS"</button>
         <select id="selSkin">
           <option value="grafiti" selected>Grafiti Spray — THIS WEAPON KILLS ICONS</option>
@@ -1031,7 +1031,7 @@
     const texLoader = new THREE.TextureLoader();
     const cache = new Map();
     const partMetaCache = new Map();
-    const ASSET_VERSION = '20261211_v9';
+    const ASSET_VERSION = '20261211_v10';
     const JOINT_OVERLAP = 0.002; // 2 mm de solape de seguridad para biseles/bordes curvos
     const _vTmp = new THREE.Vector3();
 
@@ -1186,8 +1186,13 @@
                 float isSpray = smoothstep(0.18, 0.50, skinSample.r + skinSample.g);
                 float sideMask = smoothstep(-0.18, 0.25, normalize(vSkinWorldNormal).x);
                 float grimeFade = mix(1.0, sideMask, isSpray);
+                float edgeX = smoothstep(0.0, 0.09, skinUv.x) * smoothstep(1.0, 0.91, skinUv.x);
+                float edgeY = smoothstep(0.0, 0.16, skinUv.y) * smoothstep(1.0, 0.84, skinUv.y);
+                float sprayEdge = smoothstep(0.0, 0.03, skinUv.x) * smoothstep(1.0, 0.97, skinUv.x)
+                                * smoothstep(0.0, 0.04, skinUv.y) * smoothstep(1.0, 0.96, skinUv.y);
+                float borderFade = mix(edgeX * edgeY, sprayEdge, isSpray);
                 float noiseWear = skinHash(floor(vSkinWeaponPos * 220.0));
-                skinMask = skinSample.a * grimeFade * uSkinStrength * mix(0.84, 1.0, noiseWear);
+                skinMask = skinSample.a * grimeFade * borderFade * uSkinStrength * mix(0.84, 1.0, noiseWear);
                 diffuseColor.rgb = mix(diffuseColor.rgb, skinSample.rgb, clamp(skinMask, 0.0, 1.0));
               }
             }`
@@ -1329,7 +1334,7 @@
     function getDesiredCamPos(mode, target, out) {
       const data = partFocusData[mode] || partFocusData.full;
       const aspect = Math.max(0.42, camera.aspect || 1);
-      const aspectFactor = aspect < 1.0 ? Math.min(1.85, 1.06 / Math.pow(aspect, 0.78)) : 1.0;
+      const aspectFactor = aspect < 1.0 ? Math.min(2.15, 1.24 / Math.pow(aspect, 0.82)) : 1.0;
       const baseDist = (mode === 'full')
         ? Math.max(0.74, data.radius * 2.15)
         : Math.max(0.38, Math.min(0.66, data.radius * 2.55));
@@ -1584,9 +1589,9 @@
 
       try {
         const [stock, cam, barrel] = await Promise.all([
-          loadGLB(`${s}_Culata`, stockShiftUniform),
-          loadGLB(`${c}_Camara`, camShiftUniform),
-          loadGLB(`${b}_Canon`, barrelShiftUniform),
+          loadGLB(`${s}_Culata`, s === 'A01' ? stockShiftUniform : null),
+          loadGLB(`${c}_Camara`, c === 'A01' ? camShiftUniform : null),
+          loadGLB(`${b}_Canon`, b === 'A01' ? barrelShiftUniform : null),
         ]);
         if (seq !== buildSeq) return;
 
