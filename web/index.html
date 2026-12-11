@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="sentry-dsn" content="" />
   <link rel="icon" href="data:," />
   <title>Cadáver Exquisito — Selector Three.js</title>
@@ -16,6 +16,7 @@
       --accent: #38bdf8;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { overscroll-behavior: none; }
     body {
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
       background: var(--bg);
@@ -23,14 +24,36 @@
       overflow: hidden;
       display: flex;
       height: 100vh;
+      height: 100dvh;
     }
-    #viewport { flex: 1; position: relative; }
+    #viewport {
+      flex: 1;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+    #canvasWrap {
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 0;
+      width: 100%;
+      overflow: hidden;
+    }
+    #canvasWrap canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
     #hud {
       position: fixed;
       top: 60px;
       right: 12px;
       width: 276px;
-      max-height: calc(100vh - 72px);
+      max-width: calc(100vw - 24px);
+      max-height: calc(100dvh - 72px);
       background: rgba(22, 27, 36, 0.96);
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
@@ -76,6 +99,7 @@
     #btnSettings[aria-expanded="true"] svg { transform: rotate(60deg); }
     h1 { font-size: 16px; font-weight: 700; letter-spacing: 0.3px; }
     .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    button, .mk-card { -webkit-tap-highlight-color: transparent; }
     button {
       background: #1f2735;
       color: var(--text);
@@ -447,11 +471,235 @@
       .dock-preset .dp-meta { display: none; }
       #btnDockRandom { width: 58px; }
     }
-    @media (max-width: 720px) {
-      #dockPresets { display: none; }
-      #mkSelector { gap: 6px; }
-      .mk-card { padding: 7px 8px; min-height: 76px; }
-      .mk-desc, .mk-peek { display: none; }
+    @media (max-width: 767px) and (orientation: portrait), (max-width: 540px) {
+      #mkDock {
+        position: static;
+        transform: none;
+        left: auto;
+        bottom: auto;
+        width: 100%;
+        flex: 0 0 auto;
+        background: rgba(16, 20, 28, 0.96);
+        border-top: 1px solid var(--border);
+        padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas:
+          "selector selector"
+          "presets random";
+        gap: 7px;
+        align-items: stretch;
+      }
+      #mkSelector {
+        grid-area: selector;
+        gap: 6px;
+      }
+      #mkPrompt { display: none; }
+      .mk-col { gap: 3px; }
+      .mk-arrow { height: 24px; padding: 0 4px; }
+      .mk-peek { display: none; }
+      .mk-card {
+        min-height: 76px;
+        padding: 6px 6px 6px 7px;
+        gap: 5px;
+        box-shadow: none;
+      }
+      .mk-meta { font-size: 9px; gap: 3px; }
+      .mk-author { display: none; }
+      .mk-part-name {
+        font-size: clamp(10.5px, 3vw, 12px);
+        white-space: normal;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        line-height: 1.2;
+      }
+      .mk-weapon-name { font-size: 9.5px; }
+      .mk-desc { display: none; }
+      .mk-pips { gap: 4px; }
+      .mk-pip { width: 5px; height: 5px; }
+      .mk-pip.active { height: 13px; }
+      #dockPresets {
+        grid-area: presets;
+        display: grid;
+        flex: none;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 5px;
+      }
+      .dock-preset {
+        min-height: 30px;
+        padding: 4px 7px;
+        border-radius: 6px;
+        box-shadow: none;
+        gap: 0;
+      }
+      .dock-preset .dp-title {
+        font-size: clamp(10px, 2.8vw, 11.5px);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .dock-preset .dp-meta { display: none; }
+      #btnDockRandom {
+        grid-area: random;
+        width: 48px;
+        height: auto;
+        aspect-ratio: auto;
+        border-radius: 8px;
+        box-shadow: none;
+      }
+      #btnDockRandom svg { width: 22px; height: 22px; }
+      #viewTitle {
+        top: calc(10px + env(safe-area-inset-top));
+        left: 12px;
+        transform: none;
+        align-items: flex-start;
+        text-align: left;
+        max-width: calc(100% - 62px);
+        gap: 0;
+      }
+      #viewTitle h2 { font-size: clamp(16px, 4.6vw, 20px); }
+      #mkHint { display: none; }
+      #status {
+        top: auto;
+        bottom: 8px;
+        left: 10px;
+        max-width: calc(100% - 20px);
+        font-size: 10px;
+        padding: 3px 8px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      #btnSettings {
+        top: calc(8px + env(safe-area-inset-top));
+        right: 10px;
+        width: 34px;
+        height: 34px;
+      }
+      #hud {
+        top: calc(48px + env(safe-area-inset-top));
+        right: 10px;
+        width: min(270px, calc(100vw - 20px));
+        max-height: calc(100dvh - 58px - env(safe-area-inset-top));
+        padding: 12px;
+        gap: 10px;
+      }
+    }
+    @media (max-height: 540px) and (orientation: landscape) {
+      #mkDock {
+        position: static;
+        transform: none;
+        left: auto;
+        bottom: auto;
+        width: 100%;
+        flex: 0 0 auto;
+        background: rgba(16, 20, 28, 0.96);
+        border-top: 1px solid var(--border);
+        padding: 5px max(8px, env(safe-area-inset-right)) calc(5px + env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+        display: flex;
+        align-items: stretch;
+        gap: 7px;
+      }
+      #dockPresets {
+        display: grid;
+        flex: 0 0 clamp(132px, 21vw, 190px);
+        grid-template-columns: 1fr 1fr;
+        gap: 4px;
+      }
+      .dock-preset {
+        min-height: 0;
+        padding: 3px 6px;
+        border-radius: 6px;
+        box-shadow: none;
+        gap: 0;
+      }
+      .dock-preset .dp-title {
+        font-size: clamp(9px, 2.3vh, 10.5px);
+        line-height: 1.15;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .dock-preset .dp-meta { display: none; }
+      #mkSelector {
+        flex: 1;
+        min-width: 0;
+        gap: 6px;
+      }
+      #mkPrompt { display: none; }
+      .mk-col { gap: 2px; }
+      .mk-arrow {
+        height: clamp(17px, 4.8vh, 21px);
+        padding: 0 4px;
+        border-radius: 5px;
+      }
+      .mk-arrow svg { width: 11px; height: 11px; }
+      .mk-peek { display: none; }
+      .mk-card {
+        min-height: 0;
+        padding: 4px 6px 4px 8px;
+        gap: 5px;
+        border-radius: 6px;
+        box-shadow: none;
+      }
+      .mk-card-body { gap: 1px; justify-content: center; }
+      .mk-meta { font-size: clamp(8.5px, 2.2vh, 9.5px); gap: 4px; }
+      .mk-part-name { font-size: clamp(10px, 2.8vh, 12px); line-height: 1.15; }
+      .mk-weapon-name { font-size: clamp(8.5px, 2.3vh, 10px); line-height: 1.15; }
+      .mk-desc { display: none; }
+      .mk-pips { gap: 3px; }
+      .mk-pip { width: 4px; height: 4px; }
+      .mk-pip.active { height: 10px; }
+      #btnDockRandom {
+        width: clamp(38px, 11vh, 48px);
+        height: auto;
+        aspect-ratio: auto;
+        border-radius: 7px;
+        box-shadow: none;
+      }
+      #btnDockRandom svg { width: 20px; height: 20px; }
+      #viewTitle {
+        top: 6px;
+        left: 50%;
+        transform: translateX(-50%);
+        gap: 0;
+      }
+      #viewTitle h2 { font-size: clamp(13px, 3.6vh, 17px); line-height: 1.15; }
+      #mkHint { display: none; }
+      #status {
+        top: 6px;
+        left: max(8px, env(safe-area-inset-left));
+        font-size: clamp(9.5px, 2.5vh, 11px);
+        padding: 3px 7px;
+        max-width: 32vw;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      #btnSettings {
+        top: 6px;
+        right: max(8px, env(safe-area-inset-right));
+        width: 30px;
+        height: 30px;
+        border-radius: 7px;
+      }
+      #btnSettings svg { width: 15px; height: 15px; }
+      #hud {
+        top: 42px;
+        right: max(8px, env(safe-area-inset-right));
+        width: min(270px, calc(100vw - 16px));
+        max-height: calc(100dvh - 48px);
+        padding: 10px 12px;
+        gap: 8px;
+      }
+      #hud h1 { font-size: 14px; }
+      #hud .sub { font-size: 10.5px; }
+      #hud button { padding: 6px 8px; font-size: 11px; }
+    }
+    @media (max-height: 540px) and (max-width: 680px) and (orientation: landscape) {
+      #dockPresets { flex-basis: 116px; }
+      .mk-author { display: none; }
     }
   </style>
   <script type="importmap">
@@ -465,10 +713,12 @@
 </head>
 <body>
   <div id="viewport">
-    <div id="status">Cargando modelos...</div>
-    <div id="viewTitle">
-      <h2>Cadáver Exquisito</h2>
-      <div id="mkHint">←/→ enfocar · ↑/↓ pieza · rueda ratón · R aleatoria · Esc vista completa</div>
+    <div id="canvasWrap">
+      <div id="status">Cargando modelos...</div>
+      <div id="viewTitle">
+        <h2>Cadáver Exquisito</h2>
+        <div id="mkHint">←/→ enfocar · ↑/↓ pieza · rueda ratón · R aleatoria · Esc vista completa</div>
+      </div>
     </div>
     <div id="mkDock">
     <div id="dockPresets" role="group" aria-label="Arma completa"></div>
@@ -634,22 +884,27 @@
     }
 
     const viewport = document.getElementById('viewport');
+    const canvasWrap = document.getElementById('canvasWrap');
+    const mkDockEl = document.getElementById('mkDock');
     const statusEl = document.getElementById('status');
+    const isDockedLayout = () => getComputedStyle(mkDockEl).position !== 'absolute';
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x141923);
 
-    const camera = new THREE.PerspectiveCamera(42, viewport.clientWidth / viewport.clientHeight, 0.01, 50);
+    const initW = Math.max(1, canvasWrap.clientWidth);
+    const initH = Math.max(1, canvasWrap.clientHeight);
+    const camera = new THREE.PerspectiveCamera(42, initW / initH, 0.01, 50);
     camera.position.set(0.56, 0.21, 0.56);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
-    renderer.setSize(viewport.clientWidth, viewport.clientHeight);
+    renderer.setSize(initW, initH);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFShadowMap;
     renderer.toneMapping = THREE.AgXToneMapping;
     renderer.toneMappingExposure = 1.22;
-    viewport.appendChild(renderer.domElement);
+    canvasWrap.appendChild(renderer.domElement);
 
     function createStudioProductEnvironment(targetRenderer) {
       const envScene = new THREE.Scene();
@@ -776,7 +1031,7 @@
     const texLoader = new THREE.TextureLoader();
     const cache = new Map();
     const partMetaCache = new Map();
-    const ASSET_VERSION = '20261211_v8';
+    const ASSET_VERSION = '20261211_v9';
     const JOINT_OVERLAP = 0.002; // 2 mm de solape de seguridad para biseles/bordes curvos
     const _vTmp = new THREE.Vector3();
 
@@ -1063,15 +1318,22 @@
       const explode = parseFloat(document.getElementById('rngExplode').value) / 100.0;
       if (mode === 'culata') out.z += explode * 0.14;
       else if (mode === 'canon') out.z -= explode * 0.14;
-      out.y -= (mode === 'full') ? 0.045 : 0.032;
+      if (isDockedLayout()) {
+        out.y += (mode === 'full') ? 0.01 : 0.0;
+      } else {
+        out.y -= (mode === 'full') ? 0.045 : 0.032;
+      }
       return out;
     }
 
     function getDesiredCamPos(mode, target, out) {
       const data = partFocusData[mode] || partFocusData.full;
-      const dist = (mode === 'full')
+      const aspect = Math.max(0.42, camera.aspect || 1);
+      const aspectFactor = aspect < 1.0 ? Math.min(1.85, 1.06 / Math.pow(aspect, 0.78)) : 1.0;
+      const baseDist = (mode === 'full')
         ? Math.max(0.74, data.radius * 2.15)
         : Math.max(0.38, Math.min(0.66, data.radius * 2.55));
+      const dist = baseDist * aspectFactor;
       const dir = CAMERA_VANTAGE_DIRS[mode] || CAMERA_VANTAGE_DIRS.full;
       return out.copy(target).addScaledVector(dir, dist);
     }
@@ -1289,6 +1551,7 @@
     let rawSocketZ = -0.26; // En Three.js (+Y de Blender pasa a -Z)
     let animT = 1.0;
     let skipInitialAnim = false;
+    let hasDoneInitialBuild = false;
     let buildSeq = 0;
     const stockShiftUniform = { value: new THREE.Vector3() };
     const camShiftUniform = { value: new THREE.Vector3() };
@@ -1371,6 +1634,12 @@
 
         computePartFocusData();
         camTargetTransitionActive = !camPresetLocked;
+        if (!hasDoneInitialBuild) {
+          hasDoneInitialBuild = true;
+          if (!camPresetLocked && isDockedLayout()) {
+            camPosTransitionActive = true;
+          }
+        }
 
         animT = skipInitialAnim ? 1.0 : 0.0;
         skipInitialAnim = false;
@@ -1475,6 +1744,21 @@
         lastWheelAt = now;
         stepPart(partKey, e.deltaY > 0 ? 1 : -1);
       }, { passive: false });
+      let touchStartX = 0;
+      let touchStartY = 0;
+      col.addEventListener('touchstart', (e) => {
+        if (e.touches.length !== 1) return;
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+      }, { passive: true });
+      col.addEventListener('touchend', (e) => {
+        if (e.changedTouches.length !== 1) return;
+        const dx = e.changedTouches[0].clientX - touchStartX;
+        const dy = e.changedTouches[0].clientY - touchStartY;
+        if (Math.abs(dy) >= 28 && Math.abs(dy) > Math.abs(dx)) {
+          stepPart(partKey, dy < 0 ? 1 : -1);
+        }
+      }, { passive: true });
     });
 
     const onPresetClick = (e) => {
@@ -1570,12 +1854,34 @@
       if (!open && hudEl.contains(document.activeElement)) btnSettings.focus();
     }
     btnSettings.addEventListener('click', () => setHudOpen(hudEl.classList.contains('collapsed')));
-
-    window.addEventListener('resize', () => {
-      camera.aspect = viewport.clientWidth / viewport.clientHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(viewport.clientWidth, viewport.clientHeight);
+    renderer.domElement.addEventListener('pointerdown', () => {
+      if (!hudEl.classList.contains('collapsed')) setHudOpen(false);
     });
+
+    let prevDockedLayout = isDockedLayout();
+    let prevCanvasAspect = camera.aspect;
+    function resizeViewport() {
+      const w = Math.max(1, canvasWrap.clientWidth);
+      const h = Math.max(1, canvasWrap.clientHeight);
+      const nextAspect = w / h;
+      const docked = isDockedLayout();
+      const layoutChanged = docked !== prevDockedLayout || Math.abs(nextAspect - prevCanvasAspect) > 0.25;
+      prevDockedLayout = docked;
+      prevCanvasAspect = nextAspect;
+
+      camera.aspect = nextAspect;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+      if (layoutChanged && !camPresetLocked) {
+        camTargetTransitionActive = true;
+        camPosTransitionActive = true;
+      }
+    }
+    window.addEventListener('resize', resizeViewport);
+    window.addEventListener('orientationchange', resizeViewport);
+    if (typeof ResizeObserver !== 'undefined') {
+      new ResizeObserver(resizeViewport).observe(canvasWrap);
+    }
 
     // Parámetros URL opcionales para compartir combinaciones o inspección rápida
     const qp = new URLSearchParams(window.location.search);
