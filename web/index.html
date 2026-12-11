@@ -1031,7 +1031,7 @@
     const texLoader = new THREE.TextureLoader();
     const cache = new Map();
     const partMetaCache = new Map();
-    const ASSET_VERSION = '20261211_v10';
+    const ASSET_VERSION = '20261211_v11';
     const JOINT_OVERLAP = 0.002; // 2 mm de solape de seguridad para biseles/bordes curvos
     const _vTmp = new THREE.Vector3();
 
@@ -1135,7 +1135,7 @@
     };
 
     function patchMaterialWithSkin(mat, animShiftUniform) {
-      mat.customProgramCacheKey = () => 'armas_skin_grafiti_v1';
+      mat.customProgramCacheKey = () => 'armas_skin_grafiti_v2';
       mat.onBeforeCompile = (shader) => {
         shader.uniforms.uSkinTex = skinGlobals.uSkinTex;
         shader.uniforms.uSkinStrength = skinGlobals.uSkinStrength;
@@ -1147,13 +1147,15 @@
             `#include <common>
             uniform vec3 uSkinAnimShift;
             varying vec3 vSkinWeaponPos;
-            varying vec3 vSkinWorldNormal;`
+            varying vec3 vSkinWorldNormal;
+            varying float vSkinLocalX;`
           )
           .replace(
             '#include <begin_vertex>',
             `#include <begin_vertex>
             vSkinWeaponPos = (modelMatrix * vec4(transformed, 1.0)).xyz - uSkinAnimShift;
-            vSkinWorldNormal = normalize(mat3(modelMatrix) * objectNormal);`
+            vSkinWorldNormal = normalize(mat3(modelMatrix) * objectNormal);
+            vSkinLocalX = transformed.x;`
           );
 
         shader.fragmentShader = shader.fragmentShader
@@ -1164,6 +1166,7 @@
             uniform float uSkinStrength;
             varying vec3 vSkinWeaponPos;
             varying vec3 vSkinWorldNormal;
+            varying float vSkinLocalX;
             float skinHash(vec3 p) {
               p = fract(p * 0.3183099 + 0.1);
               p *= 17.0;
@@ -1184,15 +1187,17 @@
               if (skinUv.x >= 0.0 && skinUv.x <= 1.0 && skinUv.y >= 0.0 && skinUv.y <= 1.0) {
                 skinSample = texture2D(uSkinTex, skinUv);
                 float isSpray = smoothstep(0.18, 0.50, skinSample.r + skinSample.g);
-                float sideMask = smoothstep(-0.18, 0.25, normalize(vSkinWorldNormal).x);
-                float grimeFade = mix(1.0, sideMask, isSpray);
+                float nx = normalize(vSkinWorldNormal).x;
+                float normalMask = smoothstep(0.28, 0.62, nx);
+                float halfSpaceMask = smoothstep(0.0, 0.004, vSkinLocalX);
+                float sideMask = normalMask * halfSpaceMask;
                 float edgeX = smoothstep(0.0, 0.09, skinUv.x) * smoothstep(1.0, 0.91, skinUv.x);
                 float edgeY = smoothstep(0.0, 0.16, skinUv.y) * smoothstep(1.0, 0.84, skinUv.y);
                 float sprayEdge = smoothstep(0.0, 0.03, skinUv.x) * smoothstep(1.0, 0.97, skinUv.x)
                                 * smoothstep(0.0, 0.04, skinUv.y) * smoothstep(1.0, 0.96, skinUv.y);
                 float borderFade = mix(edgeX * edgeY, sprayEdge, isSpray);
                 float noiseWear = skinHash(floor(vSkinWeaponPos * 220.0));
-                skinMask = skinSample.a * grimeFade * borderFade * uSkinStrength * mix(0.84, 1.0, noiseWear);
+                skinMask = skinSample.a * sideMask * borderFade * uSkinStrength * mix(0.84, 1.0, noiseWear);
                 diffuseColor.rgb = mix(diffuseColor.rgb, skinSample.rgb, clamp(skinMask, 0.0, 1.0));
               }
             }`
@@ -1910,6 +1915,12 @@
       controls.autoRotate = false;
       document.getElementById('chkAutoOrbit').checked = false;
       camera.position.set(0.88, 0.06, -0.14);
+      controls.target.set(0, 0, -0.14);
+    } else if (qp.get('cam') === 'sideleft') {
+      camPresetLocked = true;
+      controls.autoRotate = false;
+      document.getElementById('chkAutoOrbit').checked = false;
+      camera.position.set(-0.88, 0.06, -0.14);
       controls.target.set(0, 0, -0.14);
     } else if (qp.get('cam') === 'front34') {
       camPresetLocked = true;
