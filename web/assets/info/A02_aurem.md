@@ -1,4 +1,4 @@
-# Plátano Verde-Lima
+# Valance
 Autor: Aurem
 
 <!--
@@ -8,11 +8,11 @@ Las líneas siguientes (hasta el próximo "##") son la descripción corta.
 Mantén cada descripción en 1–2 frases: se muestra en el panel superior del visor.
 -->
 
-## Culata: Culata Lima Ácida
-Culata angulosa de líneas rectas y acabado verde mate. Incluye un apoyo de mejilla elevado para mayor precisión.
+## Culata: Culata Old Tech
+Agarre escopeta clásico a partir de microcontroladores. Incluye pantallas para el rewatch de los disparos y el soporte para un scope.
 
-## Cámara: Cámara Inmadura
-Bloque compacto y rígido con ranuras de ventilación laterales. Su forma cuadrada contrasta con las piezas más orgánicas del equipo.
+## Cámara: Cámara Aceleradora
+Compuesta por diversos esqueletos cilindricos rotatorios y un core sólido. Permite adquirir velocidad en el disparo aunque a veces puede bajar la precisión.
 
-## Cañón: Cañón Brote
-Cañón largo y fino con un anillo de refuerzo cerca de la boca. Aporta alcance visual a cualquier combinación.
+## Cañón: Cañón Malla Láser
+Cañón largo de proyección láser. Aporta visión en el juego nocturno y genera daño térmico al opponent.
